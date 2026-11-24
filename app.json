@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "crowdice-mobile",
+    "name": "CrowdICE",
     "slug": "crowdice-mobile",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -8,21 +8,30 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "fi.crowdice.mobile",
+      "bundleIdentifier": "com.unioulu.CrowdICE",
       "buildNumber": "1",
       "infoPlist": {
         "NSCameraUsageDescription": "CrowdICE uses the camera so you can photograph river ice conditions for your observations.",
         "NSPhotoLibraryUsageDescription": "CrowdICE needs access to your photos so you can attach an existing picture to a river-ice observation.",
-        "NSLocationWhenInUseUsageDescription": "CrowdICE uses your location to tag where a river-ice observation was made."
+        "NSLocationWhenInUseUsageDescription": "CrowdICE uses your location to tag where a river-ice observation was made.",
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
-      "package": "fi.crowdice.mobile",
+      "package": "com.unioulu.CrowdICE",
       "versionCode": 1,
+      "allowBackup": false,
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ],
       "permissions": [
         "CAMERA",
         "ACCESS_FINE_LOCATION",
-        "ACCESS_COARSE_LOCATION"
+        "ACCESS_COARSE_LOCATION",
+        "READ_MEDIA_IMAGES",
+        "READ_EXTERNAL_STORAGE"
       ],
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
@@ -33,6 +42,14 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "2d9eaa35-ddc9-489b-ba1e-e24dd57bc04a"
+      }
+    },
+    "plugins": [
+      "expo-secure-store"
+    ]
   }
 }

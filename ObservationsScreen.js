@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, ScrollView, StyleSheet, ActivityIndicator
 import { Ionicons } from "@expo/vector-icons";
 import { C, shadow, topPad } from "./theme";
 import BottomNav from "./BottomNav";
-import { useObservations, iceLabel, iceIcon, fmtDate } from "./obsUtils";
+import { useObservations, filterMine, iceLabel, iceIcon, fmtDate } from "./obsUtils";
 import { useT } from "./i18n";
 
 const LEVEL = 4, XP = 850, XP_MAX = 1000;
@@ -23,8 +23,8 @@ function Stat({ value, delta, label, sub }) {
 
 export default function ObservationsScreen({ apiUrl, token, lang, user, onNavigate }) {
   const t = useT(lang);
-  const obs = useObservations(apiUrl, token);
-  const mine = user ? obs.items.filter((o) => o.user_id === user.id) : obs.items;
+  const obs = useObservations(apiUrl, token, true);
+  const mine = filterMine(obs.items, user);
   const total = mine.length;
   const verified = mine.filter((o) => o.status === "verified" || o.status === "approved").length;
   const pct = Math.round((XP / XP_MAX) * 100);
@@ -72,7 +72,7 @@ export default function ObservationsScreen({ apiUrl, token, lang, user, onNaviga
               <Text style={s.cardTitle}>{t(o.ice_type) !== o.ice_type ? t(o.ice_type) : iceLabel(o.ice_type)}</Text>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 5, marginTop: 3 }}>
                 <Ionicons name="calendar-outline" size={12} color={C.muted} />
-                <Text style={s.cardDate}>{fmtDate(o.created_at)}{o.river_name ? "  •  " + o.river_name : ""}</Text>
+                <Text style={s.cardDate}>{fmtDate(o.created_at)}{o.river_name ? "  â€¢  " + o.river_name : ""}</Text>
               </View>
             </View>
             <View style={[s.badge, o.status === "verified" ? s.badgeOk : s.badgePending]}>
@@ -84,20 +84,6 @@ export default function ObservationsScreen({ apiUrl, token, lang, user, onNaviga
           </View>
         ))}
 
-        <View style={s.achieve}>
-          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-            <View>
-              <Text style={s.achieveTitle}>{t("achievement")}</Text>
-              <Text style={s.achieveSub}>{t("top_observers")}</Text>
-            </View>
-            <Ionicons name="trophy" size={28} color="rgba(255,255,255,0.9)" />
-          </View>
-          <View style={s.bar}><View style={[s.barFill, { width: pct + "%" }]} /></View>
-          <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 8 }}>
-            <Text style={s.achieveMeta}>★ Lv. {LEVEL} {t("observer_level")}</Text>
-            <Text style={s.achieveMeta}>{XP} / {XP_MAX} XP</Text>
-          </View>
-        </View>
       </ScrollView>
 
       <TouchableOpacity style={s.fab} onPress={() => onNavigate("submit")} activeOpacity={0.9}>

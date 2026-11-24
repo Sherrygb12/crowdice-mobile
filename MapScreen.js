@@ -1,48 +1,61 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { C, shadow, topPad } from "./theme";
+import AppHeader from "./AppHeader";
 import BottomNav from "./BottomNav";
 import { useT } from "./i18n";
+import { iceLabel, fmtDate } from "./obsUtils";
+import { WebView } from "react-native-webview";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-const DATA = {
-  observations: [
-    { id: "o1", lat: 65.133, lng: 25.78 }, { id: "o2", lat: 65.118, lng: 25.80 }, { id: "o3", lat: 65.105, lng: 25.76 },
-  ],
-  cameras: [
-    { id: "c1", lat: 65.145, lng: 25.83 }, { id: "c2", lat: 65.128, lng: 25.81 }, { id: "c3", lat: 65.150, lng: 25.86 },
-  ],
-  sensors: [
-    { id: "s1", lat: 65.138, lng: 25.79 }, { id: "s2", lat: 65.112, lng: 25.82 },
-  ],
-};
+const API_URL = "https://appapi.crowdice.fi";
 
-function buildHtml(active) {
+// Sensor pins stay placeholder until a sensor-location endpoint exists.
+const SENSOR_PINS = [
+  { id: "s1", lat: 65.138, lng: 25.79 }, { id: "s2", lat: 65.112, lng: 25.82 },
+];
+
+function buildHtml(active, data) {
   const layers = [];
-  if (active.observations) DATA.observations.forEach((p) => layers.push({ ...p, color: "#0A84FF" }));
-  if (active.cameras) DATA.cameras.forEach((p) => layers.push({ ...p, color: "#7C3AED" }));
-  if (active.sensors) DATA.sensors.forEach((p) => layers.push({ ...p, color: "#0891B2" }));
-  const markers = JSON.stringify(layers);
+  if (active.observations) data.observations.forEach((p) => layers.push({ ...p, color: "#0A84FF" }));
+  if (active.cameras) data.cameras.forEach((p) => layers.push({ ...p, color: "#7C3AED" }));
+  if (active.sensors) data.sensors.forEach((p) => layers.push({ ...p, color: "#0891B2" }));
+  const markers = JSON.stringify(layers).replace(/</g, "\\u003c");
   return `<!DOCTYPE html><html><head>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>html,body,#map{height:100%;margin:0;padding:0}
-.pin{border-radius:50%;width:30px;height:30px;display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)}</style>
+.pin{border-radius:50%;width:30px;height:30px;display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.leaflet-popup-content{margin:10px 12px}</style>
 </head><body><div id="map"></div><script>
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 var map=L.map('map',{zoomControl:false}).setView([65.128,25.80],12);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(map);
 L.control.zoom({position:'bottomleft'}).addTo(map);
 var markers=${markers};
 markers.forEach(function(m){
   var icon=L.divIcon({className:'',html:'<div class="pin" style="background:'+m.color+'"><svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><circle cx="12" cy="12" r="6"/></svg></div>',iconSize:[30,30],iconAnchor:[15,15]});
-  L.marker([m.lat,m.lng],{icon:icon}).addTo(map);
+  var mk=L.marker([m.lat,m.lng],{icon:icon}).addTo(map);
+  var body='';
+  if(m.img){body+='<img src="'+m.img+'" style="width:190px;height:115px;object-fit:cover;border-radius:8px;display:block;margin:0 0 6px"/>';}
+  if(m.rows){m.rows.forEach(function(r){
+    if(r[0]){body+='<div style="margin:2px 0;line-height:1.35"><span style="color:#6B7280">'+esc(r[0])+': </span><span style="color:#111827">'+esc(r[1])+'</span></div>';}
+    else{body+='<div style="margin:4px 0 0;color:#6B7280;font-style:italic">'+esc(r[1])+'</div>';}
+  });}
+  var pop='<div style="font-family:-apple-system,Roboto,Helvetica,sans-serif;font-size:13px;min-width:150px;max-width:220px"><div style="font-weight:700;font-size:14px;margin-bottom:5px;color:'+m.color+'">'+esc(m.title||'')+'</div>'+body+'</div>';
+  mk.bindPopup(pop,{maxWidth:240});
 });
 </script></body></html>`;
 }
 
-export default function MapScreen({ lang, onNavigate }) {
+export default function MapScreen({ token, lang, onNavigate }) {
   const t = useT(lang);
+  const L = lang === "fi"
+    ? { date: "Päivämäärä", river: "Joki", notes: "Muistiinpanot", status: "Tila", updated: "Päivitetty", camera: "Kamera", sensor: "Sääanturi", loc: "Sijainti", pending: "Odottaa tarkistusta", verified: "Vahvistettu", liveNote: "Live-lukemat Live-välilehdellä" }
+    : { date: "Date", river: "River", notes: "Notes", status: "Status", updated: "Updated", camera: "Camera", sensor: "Weather sensor", loc: "Location", pending: "Pending review", verified: "Verified", liveNote: "Live readings on the Live tab" };
+
   const FILTERS = [
     { id: "observations", label: t("observations_label"), color: C.blue, icon: "eye" },
     { id: "cameras", label: t("cameras"), color: "#7C3AED", icon: "videocam" },
@@ -50,29 +63,64 @@ export default function MapScreen({ lang, onNavigate }) {
   ];
   const [active, setActive] = useState({ observations: true, cameras: true, sensors: true });
   const [panelOpen, setPanelOpen] = useState(true);
+  const insets = useSafeAreaInsets();
   const toggle = (id) => setActive((a) => ({ ...a, [id]: !a[id] }));
 
-  const html = buildHtml(active);
+  const [data, setData] = useState({ observations: [], cameras: [], sensors: [] });
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const authHeaders = token ? { Authorization: "Bearer " + token } : {};
+      // Option A: a citizen user sees only their OWN observations on the map.
+      let obsRes = await fetch(API_URL + "/observations/mine", { headers: authHeaders }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      if (!obsRes) obsRes = await fetch(API_URL + "/observations", { headers: authHeaders }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      const camRes = await fetch(API_URL + "/cameras-live").then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      if (!alive) return;
+
+      const rawObs = Array.isArray(obsRes) ? obsRes : ((obsRes && obsRes.observations) || []);
+      const observations = rawObs
+        .filter((o) => o.latitude != null && o.longitude != null)
+        .map((o) => {
+          const label = t(o.ice_type) !== o.ice_type ? t(o.ice_type) : iceLabel(o.ice_type);
+          const rows = [[L.date, fmtDate(o.created_at)]];
+          if (o.river_name) rows.push([L.river, o.river_name]);
+          if (o.notes) rows.push([L.notes, o.notes]);
+          rows.push([L.status, (o.status === "verified" || o.status === "approved") ? L.verified : L.pending]);
+          return { id: "o" + o.id, lat: o.latitude, lng: o.longitude, title: label, rows };
+        });
+
+      const camList = (camRes && camRes.cameras) || [];
+      const cameras = camList
+        .filter((c) => c.latitude != null && c.longitude != null)
+        .map((c) => {
+          const rows = [];
+          if (c.image && c.image.timestamp) rows.push([L.updated, fmtDate(c.image.timestamp)]);
+          return { id: "c" + c.id, lat: c.latitude, lng: c.longitude, title: c.name || L.camera, img: c.image && c.image.allas_url, rows };
+        });
+
+      const sensors = SENSOR_PINS.map((sp) => ({
+        id: sp.id, lat: sp.lat, lng: sp.lng, title: L.sensor,
+        rows: [[L.loc, sp.lat.toFixed(3) + ", " + sp.lng.toFixed(3)], ["", L.liveNote]],
+      }));
+
+      setData({ observations, cameras, sensors });
+    })();
+    return () => { alive = false; };
+  }, [token, lang]);
+
+  const html = buildHtml(active, data);
   const counts = {
-    observations: active.observations ? DATA.observations.length : 0,
-    cameras: active.cameras ? DATA.cameras.length : 0,
-    sensors: active.sensors ? DATA.sensors.length : 0,
+    observations: active.observations ? data.observations.length : 0,
+    cameras: active.cameras ? data.cameras.length : 0,
+    sensors: active.sensors ? data.sensors.length : 0,
   };
 
   return (
     <View style={s.root}>
-      <View style={s.topBar}>
-        <TouchableOpacity onPress={() => onNavigate("menu")} hitSlop={10}>
-          <Ionicons name="menu" size={26} color={C.text} />
-        </TouchableOpacity>
-        <Text style={s.brand}>CrowdICE</Text>
-        <TouchableOpacity onPress={() => onNavigate("notifications")} hitSlop={10}>
-          <Ionicons name="notifications-outline" size={24} color={C.text} />
-        </TouchableOpacity>
-      </View>
+      <AppHeader onNavigate={onNavigate} />
 
       <View style={s.mapWrap}>
-        <iframe srcDoc={html} style={{ border: "none", width: "100%", height: "100%" }} title="map" />
+        <WebView originWhitelist={["*"]} source={{ html }} style={{ flex: 1 }} />
 
         <View style={s.filters}>
           {FILTERS.map((f) => (
@@ -87,7 +135,7 @@ export default function MapScreen({ lang, onNavigate }) {
           <Ionicons name="add" size={28} color="#fff" />
         </TouchableOpacity>
 
-        <View style={[s.panel, shadow]}>
+        <View style={[s.panel, shadow, { bottom: insets.bottom + 100 }]}>
           <TouchableOpacity style={s.panelHead} onPress={() => setPanelOpen((o) => !o)} activeOpacity={0.8}>
             <Text style={s.panelTitle}>{t("active_data_points")}</Text>
             <Ionicons name={panelOpen ? "chevron-down" : "chevron-up"} size={20} color={C.muted} />

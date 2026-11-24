@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { View, Text, TouchableOpacity, ScrollView, StyleSheet, ActivityIndicator, Image } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { C, shadow, topPad } from "./theme";
+import AppHeader from "./AppHeader";
 import BottomNav from "./BottomNav";
 import { useT } from "./i18n";
 
@@ -95,15 +96,7 @@ export default function LiveScreen({ lang, onNavigate }) {
 
   return (
     <View style={s.root}>
-      <View style={s.topBar}>
-        <TouchableOpacity onPress={() => onNavigate("menu")} hitSlop={10}>
-          <Ionicons name="menu" size={26} color={C.text} />
-        </TouchableOpacity>
-        <Text style={s.brand}>CrowdICE</Text>
-        <TouchableOpacity onPress={() => onNavigate("notifications")} hitSlop={10}>
-          <Ionicons name="notifications-outline" size={24} color={C.text} />
-        </TouchableOpacity>
-      </View>
+      <AppHeader onNavigate={onNavigate} />
 
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 18, paddingBottom: 130 }} showsVerticalScrollIndicator={false}>
         <Text style={s.kicker}>{t("live_data_feed")}</Text>
@@ -149,17 +142,6 @@ export default function LiveScreen({ lang, onNavigate }) {
           ) : (
             <View style={{ height: 196 }} />
           )}
-        </View>
-
-        {/* Water level — real gauge coming once a live source exists (SYKE gauge discontinued 1991) */}
-        <View style={[s.card, shadow]}>
-          <View style={s.cardHead}>
-            <Text style={s.cardLabel}>{t("water_level")}</Text>
-          </View>
-          <View style={s.soonBox}>
-            <Ionicons name="water-outline" size={26} color={C.muted} />
-            <Text style={s.soonText}>{lang === "fi" ? "Vedenkorkeusmittaus tulossa pian" : "Live gauge coming soon"}</Text>
-          </View>
         </View>
 
         {/* Weather — real on-site DL-ATM41 sensor data */}

@@ -1,10 +1,10 @@
-﻿import React from "react";
+import React from "react";
 import { View, Text, ScrollView, StyleSheet, TouchableOpacity } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { C, shadow, topPad } from "./theme";
 
-const EN = { title: "Acknowledgments", intro: "CrowdICE is a citizen-science project of the University of Oulu, developed with the people and funders below.", team: "Project team", funders: "Funding", supervisors: "Supervisors", coordinator: "Content & data coordination", tech: "Technical experts", dev: "Developer" };
-const FI = { title: "Kiitokset", intro: "CrowdICE on Oulun yliopiston kansalaistieteen hanke, kehitetty alla olevien henkiloiden ja rahoittajien kanssa.", team: "Projektiryhma", funders: "Rahoitus", supervisors: "Ohjaajat", coordinator: "Sisalto ja tiedonkeruu", tech: "Tekniset asiantuntijat", dev: "Kehittaja" };
+const EN = { title: "Acknowledgments", intro: "CrowdICE is a citizen-science project of the University of Oulu, developed with the people and funders below.", team: "Project team", funders: "Funding", pm: "Project Manager & Content", dev: "Developers", advisor: "Technical Support & Advisors" };
+const FI = { title: "Kiitokset", intro: "CrowdICE on Oulun yliopiston kansalaistieteen hanke, kehitetty alla olevien henkilöiden ja rahoittajien kanssa.", team: "Projektiryhmä", funders: "Rahoitus", pm: "Projektipäällikkö ja sisältö", dev: "Kehittäjät", advisor: "Tekninen tuki ja neuvonantajat" };
 
 export default function AcknowledgmentsScreen({ lang, onNavigate }) {
   const x = lang === "fi" ? FI : EN;
@@ -25,13 +25,11 @@ export default function AcknowledgmentsScreen({ lang, onNavigate }) {
         </View>
         <Text style={s.section}>{x.team}</Text>
         <View style={[s.card, shadow]}>
-          <Row role={x.supervisors} people={"Prof. Ali Torabi Haghighi\nDr. Ritesh Patro"} />
+          <Row role={x.pm} people={"Dr. Ritesh Patro\nProf. Ali Torabi Haghighi"} />
           <View style={s.div} />
-          <Row role={x.coordinator} people={"Elli-Noora Torronen (MSc student)"} />
+          <Row role={x.dev} people={"Khawaja Shaheriyar Ali\nPooya Mahmoodi"} />
           <View style={s.div} />
-          <Row role={x.tech} people={"Dr. Mourad Oussalah\nHamza Javed"} />
-          <View style={s.div} />
-          <Row role={x.dev} people={"Mahmood Sharifizemeidani\nKhawaja Haider\nPooya Mahmoodi\nUniversity of Oulu"} />
+          <Row role={x.advisor} people={"Elli-Noora Törrönen\nPooya Mahmoodi\nHamza Javed"} />
         </View>
         <Text style={s.section}>{x.funders}</Text>
         <View style={[s.card, shadow]}>

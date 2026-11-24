@@ -2,13 +2,12 @@ import React from "react";
 import { View, Text, TouchableOpacity, ScrollView, StyleSheet, ActivityIndicator, Image } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { C, COVERS, shadow, topPad } from "./theme";
+import AppHeader from "./AppHeader";
 import { useBlogs } from "./blogUtils";
 import { useObservations, iceLabel, iceIcon, fmtDate } from "./obsUtils";
 import { useT } from "./i18n";
 import BottomNav from "./BottomNav";
 
-const WEATHER = { temp: -8.2 };
-const WATER = { level: null };
 
 function BlogCard({ b, index, onPress, t }) {
   return (
@@ -43,23 +42,15 @@ export default function HomeScreen({ apiUrl, token, lang = "en", onNavigate }) {
 
   return (
     <View style={s.root}>
-      <View style={s.topBar}>
-        <TouchableOpacity onPress={() => onNavigate("menu")} hitSlop={10}>
-          <Ionicons name="menu" size={26} color={C.text} />
-        </TouchableOpacity>
-        <Text style={s.brand}>CrowdICE</Text>
-        <TouchableOpacity onPress={() => onNavigate("notifications")} hitSlop={10}>
-          <Ionicons name="notifications-outline" size={24} color={C.text} />
-        </TouchableOpacity>
-      </View>
+      <AppHeader onNavigate={onNavigate} />
 
-      <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 120 }}>
+      <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 90 }}>
         <View style={s.pad}>
           <View style={s.alert}>
             <View style={s.alertIcon}><Ionicons name="warning" size={22} color="#fff" /></View>
             <View style={{ flex: 1 }}>
-              <Text style={s.alertTitle}>{t("river_ice_alert")}</Text>
-              <Text style={s.alertBody}>{lang === "fi" ? "Nopeaa jäätymistä havaittu lähellä sektoria B. Noudata erityistä varovaisuutta havaintoja tehdessäsi." : "Rapid ice formation detected near Sector B. Exercise extreme caution during observations."}</Text>
+              <Text style={s.alertTitle}>{lang === "fi" ? "TURVALLISUUSMUISTUTUS" : "SAFETY REMINDER"}</Text>
+              <Text style={s.alertBody}>{lang === "fi" ? "Tarkista aina jään paksuus ja olosuhteet ennen joelle menoa. Ole varovainen havaintoja tehdessäsi." : "Always check ice thickness and conditions before going onto a river. Take care when making observations."}</Text>
             </View>
           </View>
 
@@ -76,25 +67,6 @@ export default function HomeScreen({ apiUrl, token, lang = "en", onNavigate }) {
             </View>
             <Ionicons name="chevron-forward" size={20} color={C.text} />
           </TouchableOpacity>
-
-          <View style={s.row}>
-            <TouchableOpacity style={[s.stat, shadow]} onPress={() => onNavigate("live")} activeOpacity={0.88}>
-              <Text style={s.statLabel}>{t("temperature")}</Text>
-              <Text style={s.statValue}>{WEATHER.temp.toFixed(1)}{"\u00b0"}<Text style={s.statUnit}> C</Text></Text>
-              <View style={s.statFoot}>
-                <Ionicons name="trending-down" size={13} color={C.muted} />
-                <Text style={s.statFootText}>{lang === "fi" ? "Laskee nopeasti" : "Dropping fast"}</Text>
-              </View>
-            </TouchableOpacity>
-            <TouchableOpacity style={[s.stat, shadow]} onPress={() => onNavigate("live")} activeOpacity={0.88}>
-              <Text style={s.statLabel}>{t("water_level")}</Text>
-              <Text style={s.statValue}>{WATER.level == null ? "--" : WATER.level.toFixed(2)}<Text style={s.statUnit}> m</Text></Text>
-              <View style={s.statFoot}>
-                <Ionicons name="checkmark-circle" size={13} color={C.green} />
-                <Text style={[s.statFootText, { color: C.green }]}>{lang === "fi" ? "Vakaa" : "Stable condition"}</Text>
-              </View>
-            </TouchableOpacity>
-          </View>
 
           <View style={s.sectionHead}>
             <Text style={s.sectionTitle}>{t("recent_observations")}</Text>
@@ -187,4 +159,6 @@ const s = StyleSheet.create({
   bMeta: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 10 },
   bMetaText: { fontSize: 12, color: C.muted },
   emptyText: { fontSize: 14, color: C.muted, textAlign: "center", marginVertical: 22, paddingHorizontal: 24 },
+  unitLogoWrap: { alignItems: "center", paddingVertical: 24, marginTop: 12 },
+  unitLogo: { height: 50, width: 180, opacity: 0.7 },
 });

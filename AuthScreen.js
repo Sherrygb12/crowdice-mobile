@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { StyleSheet, Text, View, TextInput, TouchableOpacity, ScrollView, ActivityIndicator, Modal, Image } from "react-native";
+import { StyleSheet, Text, View, TextInput, TouchableOpacity, ScrollView, ActivityIndicator, Modal, Image, Alert, Linking } from "react-native";
 import { useT } from "./i18n";
 import RegionPicker, { REGIONS } from "./RegionPicker";
 import { Ionicons } from "@expo/vector-icons";
@@ -32,7 +32,7 @@ export default function AuthScreen({ onLogin, lang, onLangChange }) {
   const setFE = (k, v) => setFieldErr((prev) => ({ ...prev, [k]: v }));
 
   const passwordError = (p) => {
-    if (p.length < 6) return t("err_pw_short");
+    if (p.length < 8) return t("err_pw_short");
     if (!/[A-Z]/.test(p)) return t("err_pw_caps");
     return "";
   };
@@ -108,6 +108,17 @@ export default function AuthScreen({ onLogin, lang, onLangChange }) {
     setLoading(false);
   }
 
+  const doForgot = async () => {
+    if (!email || !emailValid(email)) {
+      Alert.alert(t("forgot_password"), lang === "fi" ? "Syötä ensin sähköpostiosoitteesi yllä olevaan kenttään." : "Please enter your email address in the field above first.");
+      return;
+    }
+    try {
+      await fetch(API_URL + "/auth/forgot", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) });
+    } catch (e) {}
+    Alert.alert(t("forgot_password"), lang === "fi" ? ("Jos tällä sähköpostilla on tili, lähetimme palautuslinkin osoitteeseen " + email + ". Tarkista postilaatikkosi (ja roskaposti).") : ("If an account exists for " + email + ", we've sent a password reset link. Check your inbox (and spam)."));
+  };
+
   const switchTab = (tb) => { setTab(tb); setError(""); setRegStep(1); setFieldErr({ name: "", email: "", password: "", confirm: "" }); };
 
   return (
@@ -147,7 +158,9 @@ export default function AuthScreen({ onLogin, lang, onLangChange }) {
               <Text style={styles.label}>{t("password")}</Text>
               <TextInput style={styles.input} placeholder={t("password")} placeholderTextColor="#9aa5b1"
                 value={password} onChangeText={setPassword} secureTextEntry />
-              <Text style={styles.forgot}>{t("forgot_password")}</Text>
+              <TouchableOpacity onPress={doForgot}>
+                <Text style={styles.forgot}>{t("forgot_password")}</Text>
+              </TouchableOpacity>
               {error ? <Text style={styles.error}>{error}</Text> : null}
               <TouchableOpacity style={styles.primaryBtn} onPress={signIn} disabled={loading}>
                 {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryBtnText}>{t("sign_in")}</Text>}
@@ -239,7 +252,7 @@ export default function AuthScreen({ onLogin, lang, onLangChange }) {
           </>
         )}
 
-        <Text style={styles.footer}>© 2026 DevelopNators Initiative</Text>
+        <Text style={styles.footer}>© 2026 CrowdICE, University of Oulu HEM group</Text>
       </ScrollView>
 
       <RegionPicker visible={regionPicker} value={region} lang={lang} onSelect={setRegion} onClose={() => setRegionPicker(false)} />
@@ -249,14 +262,50 @@ export default function AuthScreen({ onLogin, lang, onLangChange }) {
           <View style={styles.modalCard}>
             <View style={styles.modalIcon}><Ionicons name="shield-checkmark" size={26} color={BLUE} /></View>
             <Text style={styles.modalTitle}>{t("consent_title")}</Text>
-            <ScrollView style={styles.modalBody} showsVerticalScrollIndicator={false}>
-              <Text style={styles.modalP}>{lang === "fi" ? "CrowdICE on Oulun yliopiston HEM-ryhman kansalaistieteen hanke, joka seuraa Kiiminkijoen jaatilannetta." : "CrowdICE is a citizen-science project by the University of Oulu HEM group, monitoring river ice on the Kiiminkijoki."}</Text>
-              <Text style={styles.modalH}>{lang === "fi" ? "Mita keraamme" : "What we collect"}</Text>
-              <Text style={styles.modalP}>{lang === "fi" ? "Tilitietosi (nimi ja sahkoposti) ja havaintosi (kuvat, sijainti, jaatiedot) seka mahdolliset valinnaiset taustatiedot." : "Your account details (name, email) and your observations (photos, location, ice details), plus any optional background info you give."}</Text>
-              <Text style={styles.modalH}>{lang === "fi" ? "Miksi" : "Why"}</Text>
-              <Text style={styles.modalP}>{lang === "fi" ? "Tietoja kaytetaan vain tahan jokijaan tutkimukseen. Niita ei myyda eika jaeta mainontaan." : "Your data is used only for this river-ice research. It is never sold or shared for advertising."}</Text>
-              <Text style={styles.modalH}>{lang === "fi" ? "Oikeutesi" : "Your rights"}</Text>
-              <Text style={styles.modalP}>{lang === "fi" ? "GDPR:n mukaisesti voit milloin tahansa tarkastella, korjata, vieda tai poistaa tietosi." : "Under the GDPR you may access, correct, export, or delete your data at any time."}</Text>
+            <ScrollView style={styles.modalBody} showsVerticalScrollIndicator>
+              {/* --- Introduction --- */}
+              <Text style={styles.modalP}>{lang === "fi"
+                ? "CrowdICE-työkalu on suunniteltu auttamaan vapaaehtoisia tarkkailijoita tallentamaan jokijäähän liittyviä tietoja. Tällaiset tiedot auttavat arvioimaan katastrofien, kuten tulvien, riskejä, ymmärtämään muutoksia ajan myötä ja käsittelemään monia muita tieteellisiä kysymyksiä. Sovelluksen keräämää dataa käytetään Oulun yliopiston tutkimukseen. Käyttämällä tätä sovellusta autat edistämään ymmärrystämme jokijään muodostumisesta ja ilmastonmuutoksen vaikutuksista jokijään prosesseihin. Samalla annat myös tietoa, joka auttaa tutkimusyhteisöä edistämään jokijääprosessien ymmärtämistä."
+                : "The CrowdICE tool is designed to help volunteer observers record information related to river ice. Such information helps assess risks from disasters like floods, understand change over time, and address many other scientific questions. The data collected by this app are used for research at the University of Oulu. By using this app, you are contributing to our understanding of river ice formation and the effects of climate change on river-ice processes."}</Text>
+
+              {/* --- What Do I Do? --- */}
+              <Text style={styles.modalH}>{lang === "fi" ? "Mitä teen?" : "What Do I Do?"}</Text>
+              <Text style={styles.modalP}>{lang === "fi"
+                ? "CrowdICE opastaa jokijään tunnistamisessa ja dokumentoinnissa. Jo pelkkä kuvien ottaminen on arvokasta, koska tutkijoilta ja tiedemiehiltä saattaa puuttua havaintoja tietyiltä alueilta."
+                : "CrowdICE guides you through documenting and identifying river ice. Even just taking photos is valuable since researchers and scientists may lack observations for certain areas."}</Text>
+
+              {/* --- When to Observe? --- */}
+              <Text style={styles.modalH}>{lang === "fi" ? "Milloin tarkkailla?" : "When to Observe?"}</Text>
+              <Text style={styles.modalP}>{lang === "fi"
+                ? "Vaikka havainnot milloin tahansa ovat arvokkaita, on parempi tehdä havaintoja päivänvalossa. Tämä auttaa valokuvien tulkinnassa."
+                : "Although observations at any time are valuable, it is preferable to take observations during daylight. This helps with the interpretation of your photos."}</Text>
+
+              {/* --- Safety --- */}
+              <Text style={styles.modalH}>{lang === "fi" ? "Turvallisuus" : "Safety"}</Text>
+              <Text style={styles.modalP}>{lang === "fi"
+                ? "1) CrowdICE kannustaa tekemään tieteellisiä mittauksia, jotka auttavat luonnehtimaan aluetta, jolla olet. Näitä mittauksia tehtäessä on noudatettava varovaisuutta - pysy turvassa.\n\n2) Ennen kuin aloitat, tutustu ympäristöösi ja kerää tietoja aina turvallisessa paikassa ja turvallisella tavalla. Älä ota kuvia ulkona, jos olet ympäristössä, joka ei ole turvallinen (esim. ukkonen, salama jne.)\n\n3) Noudata aina sen alueen lakia, jolla teet mittauksia. Älä ota kuvia yksityisellä alueella ilman lupaa, jos se on lainvastaista, äläkä riko kotirauhaa.\n\n4) Vältä sellaisten kuvien ottamista, joissa näkyy ihmisiä.\n\n5) Ole varovainen laitteesi kanssa - älä ota kuvaa tavalla, joka saattaa aiheuttaa riskin laiteen vahingoittumiselle (esimerkiksi laitteen putoaminen).\n\n6) Älä yritä ottaa valokuvia tai tehdä mittauksia ajoneuvon käytön aikana."
+                : "1) CrowdICE encourages you to make scientific measurements which help characterize the area you are in. When making these measurements, use caution - stay safe.\n\n2) Before you begin, familiarize yourself with your environment and always collect data in a safe location and a safe manner. Do not take pictures outside if there are currently issues in your environment that are unsafe (e.g., thunder, lightning etc.)\n\n3) Always follow the law of the area in which you are making measurements. Do not take pictures on private land without permission where it is unlawful to do so, and do not trespass.\n\n4) Avoid taking pictures with people in the field of view.\n\n5) Be careful with your device - do not take a picture in a way that you risk damaging your device such as by dropping it.\n\n6) Do not attempt to take photographs or measurements while operating a vehicle."}</Text>
+
+              {/* --- Communication --- */}
+              <Text style={styles.modalH}>{lang === "fi" ? "Viestintä" : "Communication"}</Text>
+              <Text style={styles.modalP}>{lang === "fi"
+                ? "CrowdICE voi käyttää sähköpostiosoitettasi ottaakseen sinuun yhteyttä ja kysyäkseen sinulta ladatun valokuvan julkaisuluvan tutkimusjulkaisutarkoituksiin."
+                : "CrowdICE may use your email address to contact you to take your permission to publish your uploaded photo and name for research publication purposes."}</Text>
+
+              {/* --- Data Handling and Management --- */}
+              <Text style={styles.modalH}>{lang === "fi" ? "Tietojen käsittely ja hallinta" : "Data Handling and Management"}</Text>
+              <Text style={styles.modalP}>{lang === "fi"
+                ? "Lataamalla kuvia tähän sovellukseen vahvistan, että minulla on oikeudet kaikkiin kuviin ja annan Oulun yliopistolle luvan käyttää näitä kuvia tieteellisiin- ja tutkimusjulkaisuihin sekä viestintään.\n\nLisäksi vahvistan, että kuvat, kuvatekstit ja niihin liittyvät kenttämuistiinpanot EIVÄT sisällä seuraavia:\n• sopimatonta tai loukkaavaa kielenkäyttöä\n• tunnistettavia henkilöitä, lapsia tai sopimattomia/loukkaavia kuvia\n\nYmmärrän, että CrowdICE-sovellukseen lähetettävä mittausdata sisältää kyseisen mittauksen sijainnin. Sijaintitiedot sekä mittaustiedot ja valokuvat tallennetaan CrowdICE-tietokantaan. Oulun yliopiston CrowdICE-tietokantaa käyttävä tieteilijä, tutkija tai henkilö antaa tunnusta koko CrowdICE-ohjelmalle tarpeen mukaan. Yksityiskohtaiset käyttäjätiedot (esimerkiksi sähköpostiosoitteesi) ovat suojattuja, eikä niitä näytetä verkkosivustolla."
+                : "By uploading pictures using this app, I confirm that I have rights to all images, and I permit the University of Oulu to use these images for scientific and research publication and communication.\n\nIn addition, I confirm that the images, captions, and associated field notes do NOT contain the following:\n• inappropriate or offensive language\n• identifiable people, children, or inappropriate/offensive images\n\nI understand the measurement data that is sent to CrowdICE includes the location of that measurement. The location information, along with measurement data and photos, are stored in the CrowdICE database. Any scientist, researcher, or person utilizing the CrowdICE database from the University of Oulu shall credit the CrowdICE program collectively as appropriate. Detailed user information (for example your email address) is protected and is not displayed on the website."}</Text>
+
+              <TouchableOpacity onPress={() => Linking.openURL("https://appapi.crowdice.fi/privacy")}>
+                <Text style={styles.modalLink}>{lang === "fi" ? "Laajennettu tietosuojailmoitus on saatavilla täällä" : "Extended Privacy Notice is available here"}</Text>
+              </TouchableOpacity>
+
+              {/* --- Checkbox acknowledgment --- */}
+              <Text style={[styles.modalP, { fontWeight: "600", marginTop: 12 }]}>{lang === "fi"
+                ? "☑ Olen lukenut tietosuojailmoituksen ja hyväksyn sen"
+                : "☑ I have read the Privacy Notice and accept it"}</Text>
             </ScrollView>
             <View style={styles.modalButtons}>
               <TouchableOpacity style={styles.declineBtn} onPress={() => setShowConsent(false)}>
@@ -327,6 +376,7 @@ const styles = StyleSheet.create({
   modalBody: { marginBottom: 16 },
   modalPlaceholder: { fontSize: 12, color: "#c05621", backgroundColor: "#fffaf0", padding: 8, borderRadius: 6, marginBottom: 12, fontStyle: "italic" },
   modalP: { fontSize: 13, color: "#4a5568", lineHeight: 19, marginBottom: 8 },
+  modalLink: { color: BLUE, fontSize: 13, fontWeight: "700", marginTop: 8, marginBottom: 4, textDecorationLine: "underline" },
   modalButtons: { flexDirection: "row", justifyContent: "space-between" },
   declineBtn: { flex: 1, backgroundColor: "#edf0f4", borderRadius: 10, padding: 14, alignItems: "center", marginRight: 8 },
   declineText: { color: "#4a5568", fontSize: 16, fontWeight: "600" },

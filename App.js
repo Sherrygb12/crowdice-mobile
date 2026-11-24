@@ -1,7 +1,9 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, Platform } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import * as Notifications from "expo-notifications";
+import * as SecureStore from "expo-secure-store";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 import { C, topPad } from "./theme";
 import AuthScreen from "./AuthScreen";
 import HomeScreen from "./HomeScreen";
@@ -21,6 +23,7 @@ import BottomNav from "./BottomNav";
 import QuestionnaireScreen from "./QuestionnaireScreen";
 import AcknowledgmentsScreen from "./AcknowledgmentsScreen";
 import DeleteAccountScreen from "./DeleteAccountScreen";
+import LogoFooter from "./LogoFooter";
 
 const API_URL = "https://appapi.crowdice.fi";
 const TABS = ["home", "map", "live", "profile"];
@@ -73,7 +76,7 @@ function ComingSoon({ screen, onNavigate }) {
   );
 }
 
-export default function App() {
+function AppInner() {
   const [token, setToken] = useState(null);
   const [user, setUser] = useState(null);
   const [screen, setScreen] = useState("home");
@@ -81,10 +84,31 @@ export default function App() {
   const [lang, setLang] = useState("fi");
   const [region, setRegion] = useState("Oulu");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
 
-  const onLogin = (tok, usr) => { setToken(tok); setUser(usr); setScreen("home"); registerForPush(tok); };
+  // Restore a saved session on launch (keeps the user logged in across restarts).
+  useEffect(() => {
+    (async () => {
+      try {
+        const tok = await SecureStore.getItemAsync("ci_token");
+        const usrStr = await SecureStore.getItemAsync("ci_user");
+        if (tok) { setToken(tok); if (usrStr) setUser(JSON.parse(usrStr)); }
+      } catch (e) { /* ignore */ }
+      setLoading(false);
+    })();
+  }, []);
+
+  const onLogin = (tok, usr) => {
+    setToken(tok); setUser(usr); setScreen("home"); registerForPush(tok);
+    SecureStore.setItemAsync("ci_token", tok).catch(() => {});
+    SecureStore.setItemAsync("ci_user", JSON.stringify(usr || null)).catch(() => {});
+  };
   const onUserUpdate = (usr) => setUser(usr);
-  const logout = () => { setMenuOpen(false); setToken(null); setUser(null); setScreen("home"); };
+  const logout = () => {
+    setMenuOpen(false); setToken(null); setUser(null); setScreen("home");
+    SecureStore.deleteItemAsync("ci_token").catch(() => {});
+    SecureStore.deleteItemAsync("ci_user").catch(() => {});
+  };
 
   const go = (target, p = null) => {
     if (target === "menu") { setMenuOpen(true); return; }
@@ -93,11 +117,14 @@ export default function App() {
     setScreen(target);
   };
 
+  // While restoring a saved session, show nothing briefly (avoids a login flash).
+  if (loading) return null;
+
   // Not signed in - show login / register
   if (!token) {
     return (
       <View style={s.outer}>
-        <View style={s.phone}><AuthScreen onLogin={onLogin} lang={lang} onLangChange={setLang} /></View>
+        <View style={s.phone}><AuthScreen onLogin={onLogin} lang={lang} onLangChange={setLang} /><LogoFooter /></View>
       </View>
     );
   }
@@ -110,7 +137,7 @@ export default function App() {
   else if (screen === "profile") view = <ProfileScreen user={user} apiUrl={API_URL} token={token} lang={lang} onLangChange={setLang} onNavigate={go} onLogout={logout} />;
   else if (screen === "observations") view = <ObservationsScreen apiUrl={API_URL} token={token} lang={lang} user={user} onNavigate={go} />;
   else if (screen === "feedback") view = <SupportScreen apiUrl={API_URL} token={token} lang={lang} onNavigate={go} />;
-  else if (screen === "map") view = <MapScreen lang={lang} onNavigate={go} />;
+  else if (screen === "map") view = <MapScreen token={token} lang={lang} onNavigate={go} />;
   else if (screen === "live") view = <LiveScreen lang={lang} onNavigate={go} />;
   else if (screen === "notifications") view = <AnnouncementsScreen apiUrl={API_URL} token={token} lang={lang} onNavigate={go} />;
   else if (screen === "changePassword") view = <ChangePasswordScreen apiUrl={API_URL} token={token} lang={lang} onNavigate={go} />;
@@ -125,6 +152,7 @@ export default function App() {
     <View style={s.outer}>
       <View style={s.phone}>
         {view}
+        <LogoFooter />
         {menuOpen && <SideMenu user={user} lang={lang} onNavigate={go} onLogout={logout} onClose={() => setMenuOpen(false)} />}
       </View>
     </View>
@@ -140,3 +168,11 @@ const s = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12 },
   soon: { fontSize: 15, color: C.muted },
 });
+
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <AppInner />
+    </SafeAreaProvider>
+  );
+}

@@ -15,7 +15,7 @@ export default function ChangePasswordScreen({ apiUrl, token, lang, onNavigate }
   const submit = async () => {
     setError("");
     if (!current || !next || !confirm) { setError(t("fill_all")); return; }
-    if (next.length < 6) { setError(t("err_pw_short")); return; }
+    if (next.length < 8) { setError(t("err_pw_short")); return; }
     if (!/[A-Z]/.test(next)) { setError(t("err_pw_caps")); return; }
     if (next !== confirm) { setError(t("err_pw_match")); return; }
     setStatus("saving");

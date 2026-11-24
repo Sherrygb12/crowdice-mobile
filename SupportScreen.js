@@ -4,7 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { C, shadow, topPad } from "./theme";
 import { useT } from "./i18n";
 
-const CONTACT_EMAIL = "Ritesh.Patro@oulu.fi";
+const CONTACT_EMAIL = "we3unit@oulu.fi";
 
 export default function SupportScreen({ apiUrl, token, lang, onNavigate }) {
   const t = useT(lang);

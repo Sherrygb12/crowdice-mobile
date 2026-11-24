@@ -2,6 +2,7 @@ import React from "react";
 import { View, TouchableOpacity, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { C, shadow } from "./theme";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const TABS = [
   { id: "home", on: "home", off: "home-outline" },
@@ -11,8 +12,9 @@ const TABS = [
 ];
 
 export default function BottomNav({ active = "home", onNavigate }) {
+  const insets = useSafeAreaInsets();
   return (
-    <View style={s.wrap} pointerEvents="box-none">
+    <View style={[s.wrap, { bottom: 8 }]} pointerEvents="box-none">
       <View style={[s.nav, shadow]}>
         {TABS.map((t) =>
           t.id === active ? (
@@ -31,7 +33,7 @@ export default function BottomNav({ active = "home", onNavigate }) {
 }
 
 const s = StyleSheet.create({
-  wrap: { position: "absolute", left: 0, right: 0, bottom: 18, alignItems: "center" },
+  wrap: { position: "absolute", left: 0, right: 0, bottom: 66, alignItems: "center" },
   nav: {
     flexDirection: "row", alignItems: "center", backgroundColor: "#fff",
     borderRadius: 32, padding: 6, width: 340,

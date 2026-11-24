@@ -2,9 +2,10 @@ import React, { useState, useEffect } from "react";
 import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Switch } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { C, shadow, topPad } from "./theme";
+import AppHeader from "./AppHeader";
 import BottomNav from "./BottomNav";
 import { useT } from "./i18n";
-import { useObservations } from "./obsUtils";
+import { useObservations, filterMine } from "./obsUtils";
 
 function Stat({ value, label, color }) {
   return (
@@ -39,8 +40,11 @@ function LinkRow({ icon, label, danger, onPress, last }) {
 
 export default function ProfileScreen({ user, apiUrl, token, lang, onLangChange, onNavigate, onLogout }) {
   const t = useT(lang);
-  const obs = useObservations(apiUrl, token);
-  const myObsCount = user ? obs.items.filter((o) => o.user_id === user.id).length : 0;
+  const obs = useObservations(apiUrl, token, true);
+  const myObs = filterMine(obs.items, user);
+  const myObsCount = myObs.length;
+  const reviewedCount = myObs.filter((o) => o.status === "verified" || o.status === "approved").length;
+  const daysActive = new Set(myObs.map((o) => (o.created_at || "").slice(0, 10)).filter(Boolean)).size;
   const [push, setPush] = useState(true);
   const [email, setEmail] = useState(true);
 
@@ -72,15 +76,7 @@ export default function ProfileScreen({ user, apiUrl, token, lang, onLangChange,
 
   return (
     <View style={s.root}>
-      <View style={s.topBar}>
-        <TouchableOpacity onPress={() => onNavigate("menu")} hitSlop={10}>
-          <Ionicons name="menu" size={26} color={C.text} />
-        </TouchableOpacity>
-        <Text style={s.brand}>CrowdICE</Text>
-        <TouchableOpacity onPress={() => onNavigate("notifications")} hitSlop={10}>
-          <Ionicons name="notifications-outline" size={24} color={C.text} />
-        </TouchableOpacity>
-      </View>
+      <AppHeader onNavigate={onNavigate} />
 
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 18, paddingBottom: 130 }} showsVerticalScrollIndicator={false}>
         <View style={s.head}>
@@ -98,8 +94,8 @@ export default function ProfileScreen({ user, apiUrl, token, lang, onLangChange,
 
         <View style={s.statsRow}>
           <Stat value={myObsCount} label={t("observations_label")} color={C.blue} />
-          <Stat value={user?.reviewed ?? 0} label={t("reviewed")} color="#6D28D9" />
-          <Stat value={user?.daysActive ?? 0} label={t("days_active")} color={C.green} />
+          <Stat value={reviewedCount} label={t("reviewed")} color="#6D28D9" />
+          <Stat value={daysActive} label={t("days_active")} color={C.green} />
         </View>
 
         <View style={[s.card, shadow]}>

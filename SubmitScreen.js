@@ -1,48 +1,116 @@
 import React, { useState, useEffect } from "react";
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Image, Alert, Platform, TextInput, ActivityIndicator, Modal } from "react-native";
+import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Image, Alert, Platform, TextInput, ActivityIndicator, Modal, Linking, Dimensions } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import * as Location from "expo-location";
 import { C, shadow, topPad } from "./theme";
 import { useT } from "./i18n";
 
+/* ─── Questionnaire ice types (used inside the survey sections, NOT the main
+       observation ice-type picker at the top of step 2) ─── */
+const Q_ICE_TYPES = [
+  { id: "skim_ice",    icon: "remove",      en: "Skim ice",    fi: "Jääkalvo",     en_desc: "A thin, typically transparent sheet of ice that forms near riverbanks",       fi_desc: "Ohut, tyypillisesti läpinäkyvä jääkalvo, joka muodostuu rantojen lähelle" },
+  { id: "border_ice",  icon: "git-branch",  en: "Border ice",  fi: "Rantajää",     en_desc: "Formed as cooling temperatures thermally thicken skim ice",        fi_desc: "Muodostuu jäähtymisen paksuuntaessa jääkalvoa" },
+  { id: "frazil_ice",  icon: "sparkles",    en: "Frazil ice",  fi: "Suppojää",     en_desc: "Small ice crystals formed in turbulent, supercooled water (below 0°C)",      fi_desc: "Pieniä jääkiteitä turbulentissa, alijäähtyneessä vedessä (alle 0°C)" },
+  { id: "pancake_ice", icon: "ellipse",     en: "Pancake ice", fi: "Lautasjää",    en_desc: "Larger pans of ice formed as slush solidifies under persistent freezing",        fi_desc: "Suurempia jäälauttoja, jotka muodostuvat sohjosta jatkuvassa pakkasessa" },
+  { id: "other",       icon: "ellipsis-horizontal", en: "Something else", fi: "Jokin muu",   en_desc: "",                                          fi_desc: "" },
+  { id: "none",        icon: "help-circle", en: "I can't specify / None", fi: "En osaa sanoa / Ei mitään", en_desc: "",                   fi_desc: "" },
+];
+
+// Real river-ice photos from the CrowdICE thesis (Appendix 3, photos: Knut Alfredsen, NTNU)
+const ICE_IMG = {
+  skim_ice: require("./assets/ice_skim.jpg"),
+  border_ice: require("./assets/ice_border.jpg"),
+  frazil_ice: require("./assets/ice_frazil.jpg"),
+  pancake_ice: require("./assets/ice_pancake.jpg"),
+};
+
 const SV = {
   en: {
+    /* ── Section headers ── */
+    sec_current: "Current situation",
+    sec_current_sub: "About the river ice right now.",
+    sec_history: "River ice history",
+    sec_history_sub: "About past winters and ice conditions.",
+    sec_future: "Future expectations",
+    sec_future_sub: "How you see river ice changing.",
     research: "Research questions (optional)",
     research_sub: "Help the study. Answer any you like, or skip.",
-    mode_q: "Is this photo of current conditions or a past winter?",
-    current: "Current", historical: "Past winter",
-    condition_q: "How would you describe the river right now?",
-    partly: "Partially frozen", fully: "Completely frozen", noice: "No ice",
-    leaves_q: "When do you expect the ice to leave this spring?",
+
+    /* ── Section 1: Current situation ── */
+    condition_q: "How would you describe the river now?",
+    partly: "Partially frozen", fully: "Entirely frozen", noice: "No ice",
+    ice_types_q: "What river ice types are present currently?",
+    leaves_q: "When do you expect the ice to leave this year?",
     leaves_ph: "e.g. late April",
-    uses_q: "What do you use the river ice for? (choose any)",
-    use_ski: "Skiing", use_snow: "Snowmobiling", use_fish: "Fishing", use_skate: "Skating", use_cycle: "Cycling", use_road: "Ice road", use_other: "Something else", use_none: "Nowhere",
-    flood_q: "How do ice-jam floods affect your life today? (choose any)",
+    uses_q: "For what purposes do you use river ice nowadays?",
+    use_ski: "Skiing", use_snow: "Snowmobiling", use_fish: "Fishing", use_skate: "Skating", use_cycle: "Cycling", use_road: "Ice road", use_other: "Something else", use_none: "Nothing",
+    flood_q: "How does river ice flooding affect your life?",
     fl_adapt: "Adaptation measures", fl_struct: "Structural damage", fl_env: "Environmental damage", fl_none: "No effect", fl_other: "Something else",
-    advice_q: "Advice for younger generations about river ice?",
-    ad_caution: "A cautionary tale", ad_danger: "Spotting dangerous ice", ad_thick: "Checking ice thickness", ad_other: "Something else", ad_none: "Nothing",
+    advice_q: "What advice for younger generations regarding river ice?",
+    ad_caution: "A cautionary tale", ad_danger: "Hazardous ice conditions", ad_thick: "Checking ice thickness", ad_other: "Something else", ad_none: "Nothing",
+
+    /* ── Section 2: History ── */
+    hist_condition_q: "How would you describe the ice in the uploaded photo?",
+    hist_ice_types_q: "What river ice types are on the uploaded photo?",
+    hist_duration_q: "How would you describe the duration of winter ice cover in history?",
+    dur_longer: "Longer than nowadays", dur_shorter: "Shorter than nowadays", dur_same: "Same as nowadays",
+    hist_uses_q: "For what purposes have you used the river ice in the past?",
+    hist_flood_q: "Has river ice flooding affected your life?",
+
+    /* ── Section 3: Future ── */
+    fut_duration_q: "How do you imagine the duration of winter ice cover in the future?",
+    fut_ice_types_q: "What types of river ice would you imagine in future?",
+    fut_flood_q: "How do you think ice jam flooding will affect your life in future?",
+    improve_q: "In what ways can the situation with river ice be improved?",
+    imp_none: "No need for action", imp_action: "Need for action", imp_dunno: "I don't know",
+    imp_action_ph: "Describe what action is needed…",
   },
   fi: {
+    /* ── Section headers ── */
+    sec_current: "Nykytilanne",
+    sec_current_sub: "Joen jäätilanne juuri nyt.",
+    sec_history: "Jokijään historia",
+    sec_history_sub: "Menneistä talvista ja jääolosuhteista.",
+    sec_future: "Tulevaisuuden odotukset",
+    sec_future_sub: "Miten näet jokijään muuttuvan.",
     research: "Tutkimuskysymykset (valinnainen)",
     research_sub: "Auta tutkimusta. Vastaa haluamiisi tai ohita.",
-    mode_q: "Onko kuva nykytilanteesta vai menneesta talvesta?",
-    current: "Nykytilanne", historical: "Mennyt talvi",
+
+    /* ── Section 1: Current situation ── */
     condition_q: "Miten kuvailisit jokea juuri nyt?",
-    partly: "Osittain jaassa", fully: "Kokonaan jaassa", noice: "Ei jaata",
-    leaves_q: "Milloin arvioit jaiden lahtevan tana kevaana?",
+    partly: "Osittain jäässä", fully: "Kokonaan jäässä", noice: "Ei jäätä",
+    ice_types_q: "Mitä jäätyyppejä joessa on tällä hetkellä?",
+    leaves_q: "Milloin arvioit jäiden lähtevän tänä vuonna?",
     leaves_ph: "esim. huhtikuun loppu",
-    uses_q: "Mihin kaytat jokijaata? (valitse useita)",
-    use_ski: "Hiihto", use_snow: "Moottorikelkkailu", use_fish: "Kalastus", use_skate: "Luistelu", use_cycle: "Pyoraily", use_road: "Jaatie", use_other: "Jokin muu", use_none: "En mihinkaan",
-    flood_q: "Miten jaapatotulvat vaikuttavat elamaasi nyt? (valitse useita)",
-    fl_adapt: "Sopeutumistoimet", fl_struct: "Rakenteelliset vauriot", fl_env: "Ymparistovahingot", fl_none: "Ei vaikutusta", fl_other: "Jokin muu",
-    advice_q: "Neuvo nuoremmille sukupolville jokijaasta?",
-    ad_caution: "Varoittava tarina", ad_danger: "Vaarallisen jaan tunnistus", ad_thick: "Jaan paksuuden tarkistus", ad_other: "Jokin muu", ad_none: "Ei mitaan",
+    uses_q: "Mihin käytät jokijäätä nykyisin?",
+    use_ski: "Hiihto", use_snow: "Moottorikelkkailu", use_fish: "Kalastus", use_skate: "Luistelu", use_cycle: "Pyöräily", use_road: "Jäätie", use_other: "Jokin muu", use_none: "En mihinkään",
+    flood_q: "Miten jääpatotulvat vaikuttavat elämääsi?",
+    fl_adapt: "Sopeutumistoimet", fl_struct: "Rakenteelliset vauriot", fl_env: "Ympäristövahingot", fl_none: "Ei vaikutusta", fl_other: "Jokin muu",
+    advice_q: "Mitä neuvoja antaisit nuoremmille sukupolville jokijäästä?",
+    ad_caution: "Varoittava tarina", ad_danger: "Vaarallisten jääolosuhteiden tunnistus", ad_thick: "Jään paksuuden tarkistus", ad_other: "Jokin muu", ad_none: "Ei mitään",
+
+    /* ── Section 2: History ── */
+    hist_condition_q: "Miten kuvailisit jäätä ladatussa kuvassa?",
+    hist_ice_types_q: "Mitä jäätyyppejä ladatussa kuvassa on?",
+    hist_duration_q: "Miten kuvailisit talvisen jääpeitteen kestoa joen historiassa?",
+    dur_longer: "Pidempi kuin nykyisin", dur_shorter: "Lyhyempi kuin nykyisin", dur_same: "Samanlainen kuin nykyisin",
+    hist_uses_q: "Mihin olet käyttänyt jokijäätä aiemmin?",
+    hist_flood_q: "Ovatko jääpatotulvat vaikuttaneet elämääsi?",
+
+    /* ── Section 3: Future ── */
+    fut_duration_q: "Miten kuvittelet talvisen jääpeitteen keston tulevaisuudessa?",
+    fut_ice_types_q: "Mitä jäätyyppejä kuvittelet joessa tulevaisuudessa?",
+    fut_flood_q: "Miten luulet jääpatotulvien vaikuttavan elämääsi tulevaisuudessa?",
+    improve_q: "Miten jokijäätilannetta voitaisiin parantaa?",
+    imp_none: "Ei tarvetta toimille", imp_action: "Tarvitaan toimia", imp_dunno: "En tiedä",
+    imp_action_ph: "Kuvaile tarvittavia toimia…",
   },
 };
 
-const ICE_TYPES = ["sheet_ice", "ice_fragments", "open_water", "skim_ice", "border_ice", "frazil_ice", "pancake_ice", "unknown"];
-const ICE_ICON = { sheet_ice: "layers", ice_fragments: "snow", open_water: "water", skim_ice: "remove", border_ice: "git-branch", frazil_ice: "sparkles", pancake_ice: "ellipse", unknown: "help-circle" };
+const ICE_TYPES = ["skim_ice", "border_ice", "frazil_ice", "pancake_ice", "unknown"];
+const ICE_ICON = { skim_ice: "remove", border_ice: "git-branch", frazil_ice: "sparkles", pancake_ice: "ellipse", unknown: "help-circle" };
 
 function Progress({ step, labels }) {
   const icons = ["camera", "location", "create-outline", "cloud-upload"];
@@ -75,11 +143,48 @@ function GuideBody({ text }) {
   );
 }
 
+/* ─── Collapsible section header ─── */
+function SectionHeader({ title, subtitle, open, onToggle }) {
+  return (
+    <TouchableOpacity style={s.secHeader} onPress={onToggle} activeOpacity={0.7}>
+      <View style={{ flex: 1 }}>
+        <Text style={s.secTitle}>{title}</Text>
+        {subtitle ? <Text style={s.secSub}>{subtitle}</Text> : null}
+      </View>
+      <View style={s.secChevron}>
+        <Ionicons name={open ? "chevron-up" : "chevron-down"} size={20} color={C.blue} />
+      </View>
+    </TouchableOpacity>
+  );
+}
+
+/* ─── Ice type chip with icon and description ─── */
+function IceTypeChip({ item, lang, selected, onPress }) {
+  const label = lang === "fi" ? item.fi : item.en;
+  const desc = lang === "fi" ? item.fi_desc : item.en_desc;
+  const on = selected;
+  return (
+    <TouchableOpacity style={[s.iceTypeCard, on && s.iceTypeCardOn]} onPress={onPress} activeOpacity={0.85}>
+      {ICE_IMG[item.id] ? <Image source={ICE_IMG[item.id]} style={s.iceTypeImg} resizeMode="cover" /> : null}
+      <View style={s.iceTypeRow}>
+        <View style={[s.iceTypeIcon, on && { backgroundColor: "rgba(255,255,255,0.25)" }]}>
+          <Ionicons name={item.icon} size={18} color={on ? "#fff" : C.blue} />
+        </View>
+        <Text style={[s.iceTypeName, on && { color: "#fff" }]}>{label}</Text>
+        {on && <Ionicons name="checkmark-circle" size={18} color="#fff" style={{ marginLeft: "auto" }} />}
+      </View>
+      {desc ? <Text style={[s.iceTypeDesc, on && { color: "rgba(255,255,255,0.85)" }]}>{desc}</Text> : null}
+    </TouchableOpacity>
+  );
+}
+
 export default function SubmitScreen({ apiUrl = "https://appapi.crowdice.fi", token, lang, onClose, onDone }) {
   const t = useT(lang);
   const STEP_LABELS = [t("step_photo"), t("step_location"), t("step_details"), t("step_submit")];
   const [step, setStep] = useState(0);
-  const [photo, setPhoto] = useState(null);
+  const [photos, setPhotos] = useState([]);
+  const [photoSource, setPhotoSource] = useState(null); // "camera" | "gallery"
+  const [photoDate, setPhotoDate] = useState("");
   const [coords, setCoords] = useState(null);
   const [locating, setLocating] = useState(false);
   const [manualLoc, setManualLoc] = useState("");
@@ -88,12 +193,33 @@ export default function SubmitScreen({ apiUrl = "https://appapi.crowdice.fi", to
   const [notes, setNotes] = useState("");
   const [sending, setSending] = useState(false);
   const sv = SV[lang === "fi" ? "fi" : "en"];
-  const [mode, setMode] = useState("current");
+
+  /* ── Collapsible section state ── */
+  const [openSec, setOpenSec] = useState({ current: true, history: false, future: false });
+  const toggleSec = (key) => setOpenSec((prev) => ({ ...prev, [key]: !prev[key] }));
+
+  /* ── Section 1: Current situation ── */
   const [condition, setCondition] = useState(null);
+  const [curIceTypes, setCurIceTypes] = useState([]);
   const [iceLeaves, setIceLeaves] = useState("");
   const [uses, setUses] = useState([]);
   const [floodImpact, setFloodImpact] = useState([]);
-  const [advice, setAdvice] = useState(null);
+  const [advice, setAdvice] = useState([]);
+
+  /* ── Section 2: History ── */
+  const [histCondition, setHistCondition] = useState(null);
+  const [histIceTypes, setHistIceTypes] = useState([]);
+  const [histDuration, setHistDuration] = useState(null);
+  const [histUses, setHistUses] = useState([]);
+  const [histFlood, setHistFlood] = useState([]);
+
+  /* ── Section 3: Future ── */
+  const [futDuration, setFutDuration] = useState(null);
+  const [futIceTypes, setFutIceTypes] = useState([]);
+  const [futFlood, setFutFlood] = useState([]);
+  const [improve, setImprove] = useState(null);
+  const [improveText, setImproveText] = useState("");
+
   const toggleIn = (arr, setArr, v) => setArr(arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
 
   // Ice types guide (shown in a popup so it does not interrupt the submission).
@@ -108,24 +234,30 @@ export default function SubmitScreen({ apiUrl = "https://appapi.crowdice.fi", to
   const guideTitle = lang === "fi" ? (guide && guide.title_fi) || "Jäätyypit" : (guide && guide.title_en) || "Ice types";
   const guideText = lang === "fi" ? (guide && guide.content_fi) : (guide && guide.content_en);
 
-  // Load an image result into state as a data URL (base64) so it posts like the web path.
-  const useResult = (res) => {
+  // Load image result(s) into state as data URLs (base64) so they post like the web path.
+  const useResult = (res, source) => {
     if (!res || res.canceled) return;
-    const a = (res.assets && res.assets[0]) || null;
-    if (!a) return;
-    setPhoto(a.base64 ? `data:image/jpeg;base64,${a.base64}` : a.uri);
+    const assets = res.assets || [];
+    if (!assets.length) return;
+    const uris = assets.map((a) => a.base64 ? `data:image/jpeg;base64,${a.base64}` : a.uri);
+    setPhotos((prev) => [...prev, ...uris]);
+    setPhotoSource(source || null);
+    if (source !== "gallery") setPhotoDate("");
   };
 
   const takePhoto = async () => {
     const perm = await ImagePicker.requestCameraPermissionsAsync();
-    if (!perm.granted) { Alert.alert(t("permission_needed") || "Permission needed", t("camera_permission") || "Please allow camera access to take a photo."); return; }
-    useResult(await ImagePicker.launchCameraAsync({ quality: 0.6, base64: true }));
+    if (!perm.granted) { Alert.alert(t("permission_needed") || "Permission needed", t("camera_permission") || "Please allow camera access to take a photo.", [{ text: lang === "fi" ? "Peruuta" : "Cancel", style: "cancel" }, { text: lang === "fi" ? "Asetukset" : "Settings", onPress: () => Linking.openSettings() }]); return; }
+    useResult(await ImagePicker.launchCameraAsync({ quality: 0.6, base64: true }), "camera");
   };
 
   const chooseFromGallery = async () => {
-    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) { Alert.alert(t("permission_needed") || "Permission needed", t("photos_permission") || "Please allow photo access to choose a picture."); return; }
-    useResult(await ImagePicker.launchImageLibraryAsync({ mediaTypes: ImagePicker.MediaTypeOptions.Images, quality: 0.6, base64: true }));
+    try {
+      const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.6, base64: true, allowsMultipleSelection: true });
+      useResult(res, "gallery");
+    } catch (e) {
+      Alert.alert(t("permission_needed") || "Permission needed", t("photos_permission") || "Please allow photo access to choose a picture.", [{ text: lang === "fi" ? "Peruuta" : "Cancel", style: "cancel" }, { text: lang === "fi" ? "Asetukset" : "Settings", onPress: () => Linking.openSettings() }]);
+    }
   };
 
   const pickPhoto = () => {
@@ -143,7 +275,6 @@ export default function SubmitScreen({ apiUrl = "https://appapi.crowdice.fi", to
       input.click();
       return;
     }
-    // Native: let the user choose camera or gallery.
     Alert.alert(
       lang === "fi" ? "Lisää kuva" : "Add a photo",
       lang === "fi" ? "Ota uusi kuva tai valitse galleriasta." : "Take a new photo or choose one from your gallery.",
@@ -185,8 +316,12 @@ export default function SubmitScreen({ apiUrl = "https://appapi.crowdice.fi", to
   const submit = async () => {
     setSending(true);
     try {
-      const survey_data = JSON.stringify({ mode, condition, ice_leaves: iceLeaves, uses, flood_impact: floodImpact, advice });
-      const body = { ice_type: iceType, notes, latitude: coords?.lat ?? null, longitude: coords?.lng ?? null, river_name: river, photo_data: photo, survey_data, is_historical: mode === "historical" ? 1 : 0 };
+      const survey_data = JSON.stringify({
+        current: { condition, ice_types: curIceTypes, ice_leaves: iceLeaves, uses, flood_impact: floodImpact, advice },
+        history: { condition: histCondition, ice_types: histIceTypes, duration: histDuration, uses: histUses, flood_impact: histFlood },
+        future: { duration: futDuration, ice_types: futIceTypes, flood_impact: futFlood, improve, improve_text: improveText },
+      });
+      const body = { ice_type: iceType, notes, latitude: coords?.lat ?? null, longitude: coords?.lng ?? null, river_name: river, photo_data: photos[0] || null, extra_photos: photos.slice(1), survey_data, photo_date: photoDate || null };
       const res = await fetch(apiUrl + "/observations", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) },
@@ -197,14 +332,52 @@ export default function SubmitScreen({ apiUrl = "https://appapi.crowdice.fi", to
     } catch (e) { setSending(false); Alert.alert("Error", t("err_server")); }
   };
 
+  const insets = useSafeAreaInsets();
   const canContinue =
-    (step === 0 && !!photo) ||
+    (step === 0 && photos.length > 0) ||
     (step === 1 && (!!coords || manualLoc.trim().length > 0)) ||
     (step === 2 && !!iceType) ||
     step === 3;
 
   const next = () => { if (step === 3) { submit(); return; } setStep((n) => Math.min(n + 1, 3)); };
   const back = () => (step === 0 ? onClose() : setStep((n) => n - 1));
+
+  /* ─── Helper: render multi-select chips ─── */
+  const MultiChips = ({ items, selected, onToggle }) => (
+    <View style={s.iceGrid}>
+      {items.map(([v, lbl]) => (
+        <TouchableOpacity key={v} style={[s.iceChip, selected.includes(v) && s.iceChipOn]} onPress={() => onToggle(v)} activeOpacity={0.85}>
+          <Text style={[s.iceChipText, selected.includes(v) && { color: "#fff" }]}>{lbl}</Text>
+        </TouchableOpacity>
+      ))}
+    </View>
+  );
+
+  /* ─── Helper: render single-select chips ─── */
+  const SingleChips = ({ items, selected, onSelect }) => (
+    <View style={s.iceGrid}>
+      {items.map(([v, lbl]) => (
+        <TouchableOpacity key={v} style={[s.iceChip, selected === v && s.iceChipOn]} onPress={() => onSelect(v)} activeOpacity={0.85}>
+          <Text style={[s.iceChipText, selected === v && { color: "#fff" }]}>{lbl}</Text>
+        </TouchableOpacity>
+      ))}
+    </View>
+  );
+
+  /* ─── Helper: render ice type cards with descriptions ─── */
+  const IceTypeCards = ({ selected, onToggle }) => (
+    <View style={s.iceTypeGrid}>
+      {Q_ICE_TYPES.map((item) => (
+        <IceTypeChip key={item.id} item={item} lang={lang} selected={selected.includes(item.id)} onPress={() => onToggle(item.id)} />
+      ))}
+    </View>
+  );
+
+  /* ─── Shared option arrays ─── */
+  const usesOpts = [["ski", sv.use_ski], ["snow", sv.use_snow], ["fish", sv.use_fish], ["skate", sv.use_skate], ["cycle", sv.use_cycle], ["road", sv.use_road], ["other", sv.use_other], ["none", sv.use_none]];
+  const floodOpts = [["adapt", sv.fl_adapt], ["struct", sv.fl_struct], ["env", sv.fl_env], ["none", sv.fl_none], ["other", sv.fl_other]];
+  const condOpts = [["partly", sv.partly], ["fully", sv.fully], ["noice", sv.noice]];
+  const durOpts = [["longer", sv.dur_longer], ["shorter", sv.dur_shorter], ["same", sv.dur_same]];
 
   if (step === 4) {
     return (
@@ -236,19 +409,48 @@ export default function SubmitScreen({ apiUrl = "https://appapi.crowdice.fi", to
           <>
             <Text style={s.h}>{t("align_ice")}</Text>
             <View style={[s.card, shadow]}>
-              {photo ? (
+              {photos.length > 0 ? (
                 <View>
-                  <Image source={{ uri: photo }} style={s.preview} resizeMode="cover" />
-                  <TouchableOpacity style={s.retake} onPress={pickPhoto}>
-                    <Ionicons name="refresh" size={16} color={C.blue} />
-                    <Text style={s.linkText}>{t("choose_another")}</Text>
+                  <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} style={s.photoScroll}>
+                    {photos.map((uri, i) => (
+                      <View key={i} style={s.photoSlide}>
+                        <Image source={{ uri }} style={s.preview} resizeMode="cover" />
+                        <TouchableOpacity style={s.removeBtn} onPress={() => { setPhotos(photos.filter((_, j) => j !== i)); if (photos.length <= 1) setPhotoSource(null); }}>
+                          <Ionicons name="close-circle" size={26} color="#EF4444" />
+                        </TouchableOpacity>
+                        <View style={s.photoBadge}><Text style={s.photoBadgeText}>{i + 1}/{photos.length}</Text></View>
+                      </View>
+                    ))}
+                  </ScrollView>
+                  <TouchableOpacity style={s.addMore} onPress={pickPhoto} activeOpacity={0.88}>
+                    <Ionicons name="add-circle-outline" size={18} color={C.blue} />
+                    <Text style={s.linkText}>{lang === "fi" ? "Lisää kuvia" : "Add more photos"}</Text>
                   </TouchableOpacity>
+                  {photoSource === "gallery" && (
+                    <View style={s.dateRow}>
+                      <Ionicons name="calendar-outline" size={18} color={C.muted} />
+                      <Text style={s.dateLabel}>{lang === "fi" ? "Milloin kuva on otettu?" : "When was the photo taken?"}</Text>
+                      <TextInput
+                        value={photoDate}
+                        onChangeText={setPhotoDate}
+                        placeholder={lang === "fi" ? "esim. 15.11.2024" : "e.g. 15 Nov 2024"}
+                        placeholderTextColor="#9CA3AF"
+                        style={s.dateInput}
+                      />
+                    </View>
+                  )}
                 </View>
               ) : (
-                <TouchableOpacity style={s.capture} onPress={pickPhoto} activeOpacity={0.88}>
-                  <View style={s.camCircle}><Ionicons name="camera" size={30} color="#fff" /></View>
-                  <Text style={s.captureText}>{t("capture_photo")}</Text>
-                </TouchableOpacity>
+                <View style={s.captureRow}>
+                  <TouchableOpacity style={s.captureBtn} onPress={takePhoto} activeOpacity={0.88}>
+                    <View style={s.camCircle}><Ionicons name="camera" size={28} color="#fff" /></View>
+                    <Text style={s.captureText}>{lang === "fi" ? "Ota kuva" : "Capture"}</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity style={[s.captureBtn, s.uploadBtn]} onPress={chooseFromGallery} activeOpacity={0.88}>
+                    <View style={[s.camCircle, { backgroundColor: "rgba(10,132,255,0.14)" }]}><Ionicons name="cloud-upload" size={26} color={C.blue} /></View>
+                    <Text style={[s.captureText, { color: C.blue }]}>{lang === "fi" ? "Lataa galleriasta" : "Upload"}</Text>
+                  </TouchableOpacity>
+                </View>
               )}
             </View>
             <View style={s.tip}>
@@ -289,7 +491,7 @@ export default function SubmitScreen({ apiUrl = "https://appapi.crowdice.fi", to
             <Text style={s.h}>{t("what_see")}</Text>
             <TouchableOpacity style={s.helpLink} onPress={() => setShowGuide(true)} activeOpacity={0.7}>
               <Ionicons name="help-circle-outline" size={17} color={C.blue} />
-              <Text style={s.helpLinkText}>{lang === "fi" ? "Etko ole varma tyypista? Katso opas" : "Not sure which type? See the guide"}</Text>
+              <Text style={s.helpLinkText}>{lang === "fi" ? "Etkö ole varma tyypistä? Katso opas" : "Not sure which type? See the guide"}</Text>
             </TouchableOpacity>
             <Text style={s.label}>{t("ice_condition")}</Text>
             <View style={s.iceGrid}>
@@ -305,60 +507,83 @@ export default function SubmitScreen({ apiUrl = "https://appapi.crowdice.fi", to
               <TextInput value={notes} onChangeText={setNotes} placeholder={t("notes_ph")} placeholderTextColor="#9CA3AF" multiline numberOfLines={4} style={[s.inputText, { height: 100, textAlignVertical: "top" }]} />
             </View>
 
+            {/* ═══════════════════════════════════════════════════
+                RESEARCH QUESTIONNAIRE — 3 collapsible sections
+                ═══════════════════════════════════════════════════ */}
             <View style={{ height: 1, backgroundColor: C.line, marginTop: 26, marginBottom: 2 }} />
             <Text style={[s.label, { fontSize: 15 }]}>{sv.research}</Text>
-            <Text style={{ fontSize: 13, color: C.muted, marginTop: 2 }}>{sv.research_sub}</Text>
+            <Text style={{ fontSize: 13, color: C.muted, marginTop: 2, marginBottom: 14 }}>{sv.research_sub}</Text>
 
-            <Text style={s.label}>{sv.mode_q}</Text>
-            <View style={s.iceGrid}>
-              {[["current", sv.current], ["historical", sv.historical]].map(([v, lbl]) => (
-                <TouchableOpacity key={v} style={[s.iceChip, mode === v && s.iceChipOn]} onPress={() => setMode(v)} activeOpacity={0.85}>
-                  <Text style={[s.iceChipText, mode === v && { color: "#fff" }]}>{lbl}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
+            {/* ── SECTION 1: Current situation ── */}
+            <SectionHeader title={sv.sec_current} subtitle={sv.sec_current_sub} open={openSec.current} onToggle={() => toggleSec("current")} />
+            {openSec.current && (
+              <View style={s.secBody}>
+                <Text style={s.label}>{sv.condition_q}</Text>
+                <SingleChips items={condOpts} selected={condition} onSelect={setCondition} />
 
-            <Text style={s.label}>{sv.condition_q}</Text>
-            <View style={s.iceGrid}>
-              {[["partly", sv.partly], ["fully", sv.fully], ["noice", sv.noice]].map(([v, lbl]) => (
-                <TouchableOpacity key={v} style={[s.iceChip, condition === v && s.iceChipOn]} onPress={() => setCondition(v)} activeOpacity={0.85}>
-                  <Text style={[s.iceChipText, condition === v && { color: "#fff" }]}>{lbl}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
+                <Text style={s.label}>{sv.ice_types_q}</Text>
+                <IceTypeCards selected={curIceTypes} onToggle={(v) => toggleIn(curIceTypes, setCurIceTypes, v)} />
 
-            <Text style={s.label}>{sv.leaves_q}</Text>
-            <View style={[s.input, shadow]}>
-              <Ionicons name="calendar-outline" size={18} color={C.muted} />
-              <TextInput value={iceLeaves} onChangeText={setIceLeaves} placeholder={sv.leaves_ph} placeholderTextColor="#9CA3AF" style={s.inputText} />
-            </View>
+                <Text style={s.label}>{sv.leaves_q}</Text>
+                <View style={[s.input, shadow]}>
+                  <Ionicons name="calendar-outline" size={18} color={C.muted} />
+                  <TextInput value={iceLeaves} onChangeText={setIceLeaves} placeholder={sv.leaves_ph} placeholderTextColor="#9CA3AF" style={s.inputText} />
+                </View>
 
-            <Text style={s.label}>{sv.uses_q}</Text>
-            <View style={s.iceGrid}>
-              {[["ski", sv.use_ski], ["snow", sv.use_snow], ["fish", sv.use_fish], ["skate", sv.use_skate], ["cycle", sv.use_cycle], ["road", sv.use_road], ["other", sv.use_other], ["none", sv.use_none]].map(([v, lbl]) => (
-                <TouchableOpacity key={v} style={[s.iceChip, uses.includes(v) && s.iceChipOn]} onPress={() => toggleIn(uses, setUses, v)} activeOpacity={0.85}>
-                  <Text style={[s.iceChipText, uses.includes(v) && { color: "#fff" }]}>{lbl}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
+                <Text style={s.label}>{sv.uses_q}</Text>
+                <MultiChips items={usesOpts} selected={uses} onToggle={(v) => toggleIn(uses, setUses, v)} />
 
-            <Text style={s.label}>{sv.flood_q}</Text>
-            <View style={s.iceGrid}>
-              {[["adapt", sv.fl_adapt], ["struct", sv.fl_struct], ["env", sv.fl_env], ["none", sv.fl_none], ["other", sv.fl_other]].map(([v, lbl]) => (
-                <TouchableOpacity key={v} style={[s.iceChip, floodImpact.includes(v) && s.iceChipOn]} onPress={() => toggleIn(floodImpact, setFloodImpact, v)} activeOpacity={0.85}>
-                  <Text style={[s.iceChipText, floodImpact.includes(v) && { color: "#fff" }]}>{lbl}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
+                <Text style={s.label}>{sv.flood_q}</Text>
+                <MultiChips items={floodOpts} selected={floodImpact} onToggle={(v) => toggleIn(floodImpact, setFloodImpact, v)} />
 
-            <Text style={s.label}>{sv.advice_q}</Text>
-            <View style={s.iceGrid}>
-              {[["caution", sv.ad_caution], ["danger", sv.ad_danger], ["thick", sv.ad_thick], ["other", sv.ad_other], ["none", sv.ad_none]].map(([v, lbl]) => (
-                <TouchableOpacity key={v} style={[s.iceChip, advice === v && s.iceChipOn]} onPress={() => setAdvice(v)} activeOpacity={0.85}>
-                  <Text style={[s.iceChipText, advice === v && { color: "#fff" }]}>{lbl}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
+                <Text style={s.label}>{sv.advice_q}</Text>
+                <MultiChips items={[["caution", sv.ad_caution], ["danger", sv.ad_danger], ["thick", sv.ad_thick], ["other", sv.ad_other], ["none", sv.ad_none]]} selected={advice} onToggle={(v) => toggleIn(advice, setAdvice, v)} />
+              </View>
+            )}
+
+            {/* ── SECTION 2: River ice history ── */}
+            <SectionHeader title={sv.sec_history} subtitle={sv.sec_history_sub} open={openSec.history} onToggle={() => toggleSec("history")} />
+            {openSec.history && (
+              <View style={s.secBody}>
+                <Text style={s.label}>{sv.hist_condition_q}</Text>
+                <SingleChips items={condOpts} selected={histCondition} onSelect={setHistCondition} />
+
+                <Text style={s.label}>{sv.hist_ice_types_q}</Text>
+                <IceTypeCards selected={histIceTypes} onToggle={(v) => toggleIn(histIceTypes, setHistIceTypes, v)} />
+
+                <Text style={s.label}>{sv.hist_duration_q}</Text>
+                <SingleChips items={durOpts} selected={histDuration} onSelect={setHistDuration} />
+
+                <Text style={s.label}>{sv.hist_uses_q}</Text>
+                <MultiChips items={usesOpts} selected={histUses} onToggle={(v) => toggleIn(histUses, setHistUses, v)} />
+
+                <Text style={s.label}>{sv.hist_flood_q}</Text>
+                <MultiChips items={floodOpts} selected={histFlood} onToggle={(v) => toggleIn(histFlood, setHistFlood, v)} />
+              </View>
+            )}
+
+            {/* ── SECTION 3: Future expectations ── */}
+            <SectionHeader title={sv.sec_future} subtitle={sv.sec_future_sub} open={openSec.future} onToggle={() => toggleSec("future")} />
+            {openSec.future && (
+              <View style={s.secBody}>
+                <Text style={s.label}>{sv.fut_duration_q}</Text>
+                <SingleChips items={durOpts} selected={futDuration} onSelect={setFutDuration} />
+
+                <Text style={s.label}>{sv.fut_ice_types_q}</Text>
+                <IceTypeCards selected={futIceTypes} onToggle={(v) => toggleIn(futIceTypes, setFutIceTypes, v)} />
+
+                <Text style={s.label}>{sv.fut_flood_q}</Text>
+                <MultiChips items={floodOpts} selected={futFlood} onToggle={(v) => toggleIn(futFlood, setFutFlood, v)} />
+
+                <Text style={s.label}>{sv.improve_q}</Text>
+                <SingleChips items={[["none", sv.imp_none], ["action", sv.imp_action], ["dunno", sv.imp_dunno]]} selected={improve} onSelect={setImprove} />
+                {improve === "action" && (
+                  <View style={[s.input, s.inputTall, shadow, { marginTop: 10 }]}>
+                    <TextInput value={improveText} onChangeText={setImproveText} placeholder={sv.imp_action_ph} placeholderTextColor="#9CA3AF" multiline numberOfLines={3} style={[s.inputText, { height: 80, textAlignVertical: "top" }]} />
+                  </View>
+                )}
+              </View>
+            )}
           </>
         )}
 
@@ -366,7 +591,11 @@ export default function SubmitScreen({ apiUrl = "https://appapi.crowdice.fi", to
           <>
             <Text style={s.h}>{t("review_submit")}</Text>
             <View style={[s.card, shadow, { padding: 16 }]}>
-              {photo && <Image source={{ uri: photo }} style={s.reviewImg} resizeMode="cover" />}
+              {photos.length > 0 && (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }}>
+                  {photos.map((uri, i) => <Image key={i} source={{ uri }} style={[s.reviewImg, photos.length > 1 && { width: 200, marginRight: 10 }]} resizeMode="cover" />)}
+                </ScrollView>
+              )}
               <ReviewRow icon="layers" label={t("ice_condition")} value={iceType ? t(iceType) : "-"} />
               <ReviewRow icon="water-outline" label={t("river_name")} value={river || "-"} />
               <ReviewRow icon="location-outline" label={t("step_location")} value={coords ? `${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)}` : (manualLoc || "-")} />
@@ -376,7 +605,7 @@ export default function SubmitScreen({ apiUrl = "https://appapi.crowdice.fi", to
         )}
       </ScrollView>
 
-      <View style={s.footer}>
+      <View style={[s.footer, { paddingBottom: 16 + insets.bottom }]}>
         <TouchableOpacity style={[s.cont, !canContinue && s.contOff]} disabled={!canContinue || sending} onPress={next} activeOpacity={0.88}>
           {sending ? <ActivityIndicator color="#fff" /> : (
             <>
@@ -430,8 +659,12 @@ const s = StyleSheet.create({
   h: { fontSize: 18, fontWeight: "600", color: C.text, textAlign: "center", marginVertical: 16 },
   card: { backgroundColor: "#fff", borderRadius: 18, padding: 14 },
   capture: { height: 190, borderRadius: 14, backgroundColor: C.blue, alignItems: "center", justifyContent: "center" },
+  captureRow: { flexDirection: "row", gap: 12 },
+  captureBtn: { flex: 1, height: 150, borderRadius: 14, backgroundColor: C.blue, alignItems: "center", justifyContent: "center" },
+  uploadBtn: { backgroundColor: "#fff", borderWidth: 1.5, borderColor: C.blue },
   camCircle: { width: 58, height: 58, borderRadius: 29, backgroundColor: "rgba(255,255,255,0.28)", alignItems: "center", justifyContent: "center" },
   captureText: { color: "#fff", fontWeight: "700", fontSize: 15, marginTop: 12 },
+  iceTypeImg: { width: "100%", height: 104, borderRadius: 10, marginBottom: 10, backgroundColor: "#EEF2FF" },
   linkText: { color: C.blue, fontWeight: "600", fontSize: 14 },
   preview: { width: "100%", height: 280, borderRadius: 14, backgroundColor: "#E5E7EB" },
   retake: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingTop: 14, paddingBottom: 4 },
@@ -466,10 +699,35 @@ const s = StyleSheet.create({
   successSub: { fontSize: 15, lineHeight: 22, color: C.muted, textAlign: "center", marginTop: 10 },
   doneBtn: { backgroundColor: C.blue, borderRadius: 14, paddingHorizontal: 32, height: 50, alignItems: "center", justifyContent: "center", marginTop: 30 },
   doneText: { color: "#fff", fontSize: 16, fontWeight: "700" },
+  photoScroll: { borderRadius: 14, overflow: "hidden" },
+  photoSlide: { position: "relative", width: Dimensions.get("window").width - 92 },
+  removeBtn: { position: "absolute", top: 8, right: 8, backgroundColor: "#fff", borderRadius: 13 },
+  photoBadge: { position: "absolute", bottom: 10, left: 10, backgroundColor: "rgba(0,0,0,0.55)", borderRadius: 10, paddingHorizontal: 10, paddingVertical: 3 },
+  photoBadgeText: { color: "#fff", fontSize: 12, fontWeight: "700" },
+  addMore: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingTop: 14, paddingBottom: 4 },
+  dateRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8, marginTop: 14, paddingTop: 14, borderTopWidth: 1, borderTopColor: C.line, paddingHorizontal: 4 },
+  dateLabel: { fontSize: 13, fontWeight: "600", color: C.text },
+  dateInput: { flex: 1, minWidth: 140, fontSize: 14, color: C.text, backgroundColor: "#F3F4F6", borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, outlineStyle: "none" },
   guideBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end" },
   guideCard: { backgroundColor: "#fff", borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 20, paddingBottom: 28 },
   guideHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 },
   guideTitle: { fontSize: 20, fontWeight: "800", color: C.text },
   gH: { fontSize: 16, fontWeight: "700", color: C.text, marginTop: 14, marginBottom: 3 },
   gP: { fontSize: 15, lineHeight: 22, color: C.body },
+
+  /* ── Collapsible section styles ── */
+  secHeader: { flexDirection: "row", alignItems: "center", backgroundColor: "#fff", borderRadius: 14, padding: 14, marginTop: 12, borderWidth: 1.5, borderColor: C.line },
+  secTitle: { fontSize: 15, fontWeight: "700", color: C.text },
+  secSub: { fontSize: 12, color: C.muted, marginTop: 2 },
+  secChevron: { width: 32, height: 32, borderRadius: 16, backgroundColor: "#EEF2FF", alignItems: "center", justifyContent: "center" },
+  secBody: { backgroundColor: "#FAFAFC", borderRadius: 14, padding: 14, marginTop: 4, borderWidth: 1, borderColor: C.line },
+
+  /* ── Ice type card styles (questionnaire) ── */
+  iceTypeGrid: { gap: 10 },
+  iceTypeCard: { flexDirection: "column", backgroundColor: "#fff", borderRadius: 14, padding: 14, borderWidth: 1.5, borderColor: C.line },
+  iceTypeCardOn: { backgroundColor: C.blue, borderColor: C.blue },
+  iceTypeRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  iceTypeIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: "#EEF2FF", alignItems: "center", justifyContent: "center" },
+  iceTypeName: { fontSize: 14, fontWeight: "700", color: C.text },
+  iceTypeDesc: { fontSize: 12, color: C.muted, marginTop: 4, marginLeft: 44 },
 });

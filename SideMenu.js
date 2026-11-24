@@ -1,5 +1,5 @@
 import React from "react";
-import { View, Text, TouchableOpacity, StyleSheet, Pressable } from "react-native";
+import { View, Text, TouchableOpacity, StyleSheet, Pressable, Modal } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { C, topPad } from "./theme";
 import { useT } from "./i18n";
@@ -20,7 +20,8 @@ export default function SideMenu({ user, lang, onNavigate, onLogout, onClose }) 
   const initials = name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
 
   return (
-    <View style={s.overlay}>
+    <Modal visible transparent statusBarTranslucent animationType="fade" onRequestClose={onClose}>
+      <View style={s.overlay}>
       <View style={s.drawer}>
         <View style={s.header}>
           <View style={s.avatar}><Text style={s.avatarText}>{initials}</Text></View>
@@ -55,12 +56,13 @@ export default function SideMenu({ user, lang, onNavigate, onLogout, onClose }) 
         </View>
       </View>
       <Pressable style={s.backdrop} onPress={onClose} />
-    </View>
+      </View>
+    </Modal>
   );
 }
 
 const s = StyleSheet.create({
-  overlay: { ...StyleSheet.absoluteFillObject, flexDirection: "row", zIndex: 100 },
+  overlay: { flex: 1, flexDirection: "row", zIndex: 100 },
   drawer: { width: 290, maxWidth: "82%", backgroundColor: "#fff", paddingTop: topPad },
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.35)" },
   header: { flexDirection: "row", alignItems: "center", gap: 12, padding: 18, paddingBottom: 20 },
