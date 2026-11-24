@@ -1,157 +1,662 @@
-﻿import React, { useState } from "react";
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet, TextInput, ActivityIndicator } from "react-native";
+import React, { useState, useContext } from "react";
+import {
+  View,
+  Text,
+  ScrollView,
+  TouchableOpacity,
+  TextInput,
+  Image,
+  Alert,
+  StyleSheet,
+  Dimensions,
+} from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { C, shadow, topPad } from "./theme";
-import { useT } from "./i18n";
+import { LanguageContext } from "./LanguageContext";
 
+/* ── assets ──────────────────────────────────────────────── */
+const ICE_IMG = {
+  skim: require("./assets/ice_skim.jpg"),
+  border: require("./assets/ice_border.jpg"),
+  frazil: require("./assets/ice_frazil.jpg"),
+  pancake: require("./assets/ice_pancake.jpg"),
+};
+
+/* ── config ──────────────────────────────────────────────── */
+const apiUrl = "https://appapi.crowdice.fi";
+const W = Dimensions.get("window").width;
+
+/* ── bilingual labels ────────────────────────────────────── */
 const Q = {
-  en: {
-    title: "Future Expectations",
-    intro: "Share your thoughts on the future of river ice. All optional.",
-    river: "River name", river_ph: "Kiiminkijoki",
-    dur_q: "How do you see the duration of river ice cover in the future?",
-    dur_longer: "Longer than today", dur_shorter: "Shorter than today", dur_same: "Same as today",
-    ice_q: "What ice types do you expect in the future? (choose any)",
-    flood_q: "How will ice-jam floods affect your life in the future? (choose any)",
-    fl_adapt: "Adaptation measures", fl_struct: "Structural damage", fl_env: "Environmental damage", fl_none: "No effect", fl_other: "Something else",
-    improve_q: "Can the river ice situation be improved?",
-    imp_no: "No action needed", imp_yes: "Need for action", imp_cant: "Cant say",
-    other: "Something else", cant: "Cant say",
-    submit: "Submit",
-    done_title: "Thank you!", done_sub: "Your answers help the river ice research.", done_btn: "Back to Home",
-    err: "Could not submit. Please try again.",
+  /* — Tab labels — */
+  tabCurrent: { en: "Current Observations", fi: "Nykyiset havainnot" },
+  tabFuture: { en: "Future Expectations", fi: "Tulevaisuuden odotukset" },
+
+  /* — Current observations — */
+  riverCondition: {
+    en: "What is the current river condition?",
+    fi: "Mikä on joen nykyinen tila?",
   },
-  fi: {
-    title: "Tulevaisuuden odotukset",
-    intro: "Kerro ajatuksesi jokijaan tulevaisuudesta. Kaikki valinnaisia.",
-    river: "Joen nimi", river_ph: "Kiiminkijoki",
-    dur_q: "Miten naet jokijaan keston tulevaisuudessa?",
-    dur_longer: "Pidempi kuin nyt", dur_shorter: "Lyhyempi kuin nyt", dur_same: "Sama kuin nyt",
-    ice_q: "Mita jaatyyppeja odotat tulevaisuudessa? (valitse useita)",
-    flood_q: "Miten jaapatotulvat vaikuttavat tulevaisuudessa? (valitse useita)",
-    fl_adapt: "Sopeutumistoimet", fl_struct: "Rakenteelliset vauriot", fl_env: "Ymparistovahingot", fl_none: "Ei vaikutusta", fl_other: "Jokin muu",
-    improve_q: "Voidaanko jokijaan tilannetta parantaa?",
-    imp_no: "Ei toimia tarvita", imp_yes: "Toimia tarvitaan", imp_cant: "En osaa sanoa",
-    other: "Jokin muu", cant: "En osaa sanoa",
-    submit: "Laheta",
-    done_title: "Kiitos!", done_sub: "Vastauksesi auttavat jokijaan tutkimusta.", done_btn: "Takaisin kotiin",
-    err: "Lahetys epaonnistui. Yrita uudelleen.",
+  condPartly: { en: "Partly covered by ice", fi: "Osittain jään peitossa" },
+  condFully: { en: "Fully covered by ice", fi: "Kokonaan jään peitossa" },
+  condNoIce: { en: "No ice", fi: "Ei jäätä" },
+  condFurtherInfo: {
+    en: "Further information about condition",
+    fi: "Lisätietoja tilanteesta",
+  },
+
+  iceTypes: {
+    en: "Which ice types do you currently observe?",
+    fi: "Mitä jäätyyppejä havaitset tällä hetkellä?",
+  },
+  iceSkim: { en: "Skim ice", fi: "Jääkalvo" },
+  iceBorder: { en: "Border ice", fi: "Rantajää" },
+  iceFrazil: { en: "Frazil ice", fi: "Suppojää" },
+  icePancake: { en: "Pancake ice", fi: "Lautasjää" },
+
+  currentUses: {
+    en: "How is the river currently used?",
+    fi: "Miten jokea käytetään tällä hetkellä?",
+  },
+  useFishing: { en: "Fishing", fi: "Kalastus" },
+  useRecreation: { en: "Recreation / walking", fi: "Virkistys / kävely" },
+  useTransport: { en: "Transport / crossing", fi: "Kuljetus / ylitys" },
+  useNone: { en: "Not used currently", fi: "Ei käytössä tällä hetkellä" },
+
+  floodImpact: {
+    en: "Have you observed any flooding or high water?",
+    fi: "Oletko havainnut tulvimista tai korkeaa vettä?",
+  },
+  floodYes: { en: "Yes", fi: "Kyllä" },
+  floodNo: { en: "No", fi: "Ei" },
+  floodDetails: {
+    en: "Describe the flooding situation",
+    fi: "Kuvaile tulvatilannetta",
+  },
+
+  iceLeaveDate: {
+    en: "When did the ice leave the river (if observed)?",
+    fi: "Milloin jäät lähtivät joesta (jos havaittu)?",
+  },
+  iceLeaveNotYet: { en: "Not yet", fi: "Ei vielä" },
+
+  additionalInfo: {
+    en: "Any additional observations or comments?",
+    fi: "Muita havaintoja tai kommentteja?",
+  },
+
+  /* — Future expectations — */
+  durationOutlook: {
+    en: "How do you expect the ice season duration to change?",
+    fi: "Miten odotat jääkauden keston muuttuvan?",
+  },
+  durShorter: { en: "Getting shorter", fi: "Lyhenee" },
+  durSame: { en: "About the same", fi: "Pysyy samana" },
+  durLonger: { en: "Getting longer", fi: "Pitenee" },
+  durUnsure: { en: "Not sure", fi: "En osaa sanoa" },
+
+  expectedIceTypes: {
+    en: "Which ice types do you expect in the future?",
+    fi: "Mitä jäätyyppejä odotat tulevaisuudessa?",
+  },
+
+  futureFlood: {
+    en: "Do you expect ice-related flooding to change?",
+    fi: "Odotatko jäätulvien muuttuvan?",
+  },
+  floodMore: {
+    en: "More flooding expected",
+    fi: "Enemmän tulvia odotettavissa",
+  },
+  floodSame: { en: "About the same", fi: "Pysyy samana" },
+  floodLess: {
+    en: "Less flooding expected",
+    fi: "Vähemmän tulvia odotettavissa",
+  },
+  floodUnsureF: { en: "Not sure", fi: "En osaa sanoa" },
+
+  improvement: {
+    en: "Can the river ice situation be improved? How?",
+    fi: "Voiko jokijäätilannetta parantaa? Miten?",
+  },
+
+  advice: {
+    en: "What advice would you give to others about river ice?",
+    fi: "Mitä neuvoja antaisit muille jokijäästä?",
+  },
+
+  /* — Buttons — */
+  submit: { en: "Submit", fi: "Lähetä" },
+  submitting: { en: "Submitting…", fi: "Lähetetään…" },
+  successTitle: { en: "Thank you!", fi: "Kiitos!" },
+  successMsg: {
+    en: "Your responses have been submitted successfully.",
+    fi: "Vastauksesi on lähetetty onnistuneesti.",
+  },
+  errorTitle: { en: "Error", fi: "Virhe" },
+  errorMsg: {
+    en: "Could not submit. Please try again.",
+    fi: "Lähetys epäonnistui. Yritä uudelleen.",
   },
 };
-const ICE = ["sheet_ice", "border_ice", "frazil_ice", "pancake_ice"];
 
-export default function QuestionnaireScreen({ apiUrl = "https://appapi.crowdice.fi", token, lang, onNavigate }) {
-  const t = useT(lang);
-  const q = Q[lang === "fi" ? "fi" : "en"];
-  const [river, setRiver] = useState("Kiiminkijoki");
-  const [duration, setDuration] = useState(null);
-  const [iceTypes, setIceTypes] = useState([]);
-  const [flood, setFlood] = useState([]);
-  const [improve, setImprove] = useState(null);
-  const [sending, setSending] = useState(false);
-  const [done, setDone] = useState(false);
-  const [error, setError] = useState("");
-  const toggle = (arr, set, v) => set(arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
+/** Shorthand: pick the right language string */
+const t = (obj, lang) => obj[lang] || obj.en;
 
-  const submit = async () => {
-    setSending(true); setError("");
-    try {
-      const body = { river_name: river, duration, ice_types: JSON.stringify(iceTypes), flood_impact: JSON.stringify(flood), improvement: improve };
-      const res = await fetch(apiUrl + "/future-survey", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) },
-        body: JSON.stringify(body),
-      });
-      if (res.ok) setDone(true); else setError(q.err);
-    } catch (e) { setError(q.err); }
-    setSending(false);
-  };
+/* ── reusable components ─────────────────────────────────── */
 
-  const Chip = ({ active, label, onPress }) => (
-    <TouchableOpacity style={[s.chip, active && s.chipOn]} onPress={onPress} activeOpacity={0.85}>
-      <Text style={[s.chipText, active && { color: "#fff" }]}>{label}</Text>
-    </TouchableOpacity>
-  );
-
-  if (done) {
-    return (
-      <View style={[s.root, { alignItems: "center", justifyContent: "center", padding: 30 }]}>
-        <View style={s.okCircle}><Ionicons name="checkmark" size={44} color="#fff" /></View>
-        <Text style={s.okTitle}>{q.done_title}</Text>
-        <Text style={s.okSub}>{q.done_sub}</Text>
-        <TouchableOpacity style={s.okBtn} onPress={() => onNavigate("home")}><Text style={s.okBtnText}>{q.done_btn}</Text></TouchableOpacity>
-      </View>
-    );
-  }
-
+/** Tab bar */
+function TabBar({ tabs, active, onPress, lang }) {
   return (
-    <View style={s.root}>
-      <View style={s.topBar}>
-        <TouchableOpacity onPress={() => onNavigate("home")} hitSlop={10} style={s.back}><Ionicons name="arrow-back" size={22} color={C.text} /></TouchableOpacity>
-        <Text style={s.title}>{q.title}</Text>
-        <View style={{ width: 38 }} />
-      </View>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 18, paddingBottom: 150 }} showsVerticalScrollIndicator={false}>
-        <Text style={s.intro}>{q.intro}</Text>
-        <Text style={s.label}>{q.river}</Text>
-        <View style={[s.input, shadow]}>
-          <Ionicons name="water-outline" size={18} color={C.muted} />
-          <TextInput value={river} onChangeText={setRiver} placeholder={q.river_ph} placeholderTextColor="#9CA3AF" style={s.inputText} />
-        </View>
-        <Text style={s.label}>{q.dur_q}</Text>
-        <View style={s.grid}>
-          <Chip active={duration === "longer"} label={q.dur_longer} onPress={() => setDuration("longer")} />
-          <Chip active={duration === "shorter"} label={q.dur_shorter} onPress={() => setDuration("shorter")} />
-          <Chip active={duration === "same"} label={q.dur_same} onPress={() => setDuration("same")} />
-        </View>
-        <Text style={s.label}>{q.ice_q}</Text>
-        <View style={s.grid}>
-          {ICE.map((id) => <Chip key={id} active={iceTypes.includes(id)} label={t(id)} onPress={() => toggle(iceTypes, setIceTypes, id)} />)}
-          <Chip active={iceTypes.includes("other")} label={q.other} onPress={() => toggle(iceTypes, setIceTypes, "other")} />
-          <Chip active={iceTypes.includes("cant")} label={q.cant} onPress={() => toggle(iceTypes, setIceTypes, "cant")} />
-        </View>
-        <Text style={s.label}>{q.flood_q}</Text>
-        <View style={s.grid}>
-          <Chip active={flood.includes("adapt")} label={q.fl_adapt} onPress={() => toggle(flood, setFlood, "adapt")} />
-          <Chip active={flood.includes("struct")} label={q.fl_struct} onPress={() => toggle(flood, setFlood, "struct")} />
-          <Chip active={flood.includes("env")} label={q.fl_env} onPress={() => toggle(flood, setFlood, "env")} />
-          <Chip active={flood.includes("none")} label={q.fl_none} onPress={() => toggle(flood, setFlood, "none")} />
-          <Chip active={flood.includes("other")} label={q.fl_other} onPress={() => toggle(flood, setFlood, "other")} />
-        </View>
-        <Text style={s.label}>{q.improve_q}</Text>
-        <View style={s.grid}>
-          <Chip active={improve === "no"} label={q.imp_no} onPress={() => setImprove("no")} />
-          <Chip active={improve === "yes"} label={q.imp_yes} onPress={() => setImprove("yes")} />
-          <Chip active={improve === "cant"} label={q.imp_cant} onPress={() => setImprove("cant")} />
-        </View>
-        {error ? <Text style={s.error}>{error}</Text> : null}
-        <TouchableOpacity style={[s.submit, sending && { opacity: 0.6 }]} disabled={sending} onPress={submit} activeOpacity={0.88}>
-          {sending ? <ActivityIndicator color="#fff" /> : <Text style={s.submitText}>{q.submit}</Text>}
-        </TouchableOpacity>
-      </ScrollView>
+    <View style={s.tabBar}>
+      {tabs.map((tab) => {
+        const isActive = tab.key === active;
+        return (
+          <TouchableOpacity
+            key={tab.key}
+            style={[s.tab, isActive && s.tabActive]}
+            onPress={() => onPress(tab.key)}
+            activeOpacity={0.7}
+          >
+            <Text style={[s.tabText, isActive && s.tabTextActive]}>
+              {t(tab.label, lang)}
+            </Text>
+          </TouchableOpacity>
+        );
+      })}
     </View>
   );
 }
 
+/** Radio group */
+function RadioGroup({ options, selected, onSelect, lang }) {
+  return (
+    <View style={s.radioGroup}>
+      {options.map((opt) => (
+        <TouchableOpacity
+          key={opt.value}
+          style={s.radioRow}
+          onPress={() => onSelect(opt.value)}
+          activeOpacity={0.7}
+        >
+          <View style={[s.radio, selected === opt.value && s.radioSelected]}>
+            {selected === opt.value && <View style={s.radioDot} />}
+          </View>
+          <Text style={s.radioLabel}>{t(opt.label, lang)}</Text>
+        </TouchableOpacity>
+      ))}
+    </View>
+  );
+}
+
+/** Checkbox group (multi-select) */
+function CheckGroup({ options, selected, onToggle, lang }) {
+  return (
+    <View style={s.radioGroup}>
+      {options.map((opt) => {
+        const checked = selected.includes(opt.value);
+        return (
+          <TouchableOpacity
+            key={opt.value}
+            style={s.radioRow}
+            onPress={() => onToggle(opt.value)}
+            activeOpacity={0.7}
+          >
+            <View style={[s.checkbox, checked && s.checkboxChecked]}>
+              {checked && (
+                <Ionicons name="checkmark" size={14} color="#fff" />
+              )}
+            </View>
+            <Text style={s.radioLabel}>{t(opt.label, lang)}</Text>
+          </TouchableOpacity>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Ice type grid with photos */
+function IceGrid({ selected, onToggle, lang }) {
+  const types = [
+    { key: "skim", label: Q.iceSkim, img: ICE_IMG.skim },
+    { key: "border", label: Q.iceBorder, img: ICE_IMG.border },
+    { key: "frazil", label: Q.iceFrazil, img: ICE_IMG.frazil },
+    { key: "pancake", label: Q.icePancake, img: ICE_IMG.pancake },
+  ];
+
+  return (
+    <View style={s.iceGrid}>
+      {types.map((ice) => {
+        const on = selected.includes(ice.key);
+        return (
+          <TouchableOpacity
+            key={ice.key}
+            style={[s.iceCell, on && s.iceCellOn]}
+            onPress={() => onToggle(ice.key)}
+            activeOpacity={0.7}
+          >
+            <Image source={ice.img} style={s.iceImg} resizeMode="cover" />
+            <Text style={[s.iceLabel, on && s.iceLabelOn]}>
+              {t(ice.label, lang)}
+            </Text>
+          </TouchableOpacity>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Question wrapper */
+function QBlock({ label, lang, children }) {
+  return (
+    <View style={s.qBlock}>
+      <Text style={s.qLabel}>{t(label, lang)}</Text>
+      {children}
+    </View>
+  );
+}
+
+/* ── main screen ─────────────────────────────────────────── */
+
+export default function QuestionnaireScreen({ navigation }) {
+  const { language } = useContext(LanguageContext);
+  const lang = language || "en";
+
+  /* tab state */
+  const [activeTab, setActiveTab] = useState("current");
+
+  /* current observations state */
+  const [riverCond, setRiverCond] = useState(null);
+  const [condInfo, setCondInfo] = useState("");
+  const [iceTypes, setIceTypes] = useState([]);
+  const [currentUses, setCurrentUses] = useState([]);
+  const [floodObs, setFloodObs] = useState(null);
+  const [floodDetails, setFloodDetails] = useState("");
+  const [iceLeave, setIceLeave] = useState(null);
+  const [iceLeaveDate, setIceLeaveDate] = useState("");
+  const [additionalInfo, setAdditionalInfo] = useState("");
+
+  /* future expectations state */
+  const [duration, setDuration] = useState(null);
+  const [futureIce, setFutureIce] = useState([]);
+  const [futureFlood, setFutureFlood] = useState(null);
+  const [improvement, setImprovement] = useState("");
+  const [advice, setAdvice] = useState("");
+
+  const [submitting, setSubmitting] = useState(false);
+
+  /* helpers */
+  const toggleList = (list, setList, val) => {
+    setList(
+      list.includes(val) ? list.filter((v) => v !== val) : [...list, val]
+    );
+  };
+
+  /* submit */
+  const handleSubmit = async () => {
+    setSubmitting(true);
+    try {
+      const payload = {
+        // current observations
+        river_condition: riverCond,
+        condition_further_info: condInfo,
+        ice_types: iceTypes,
+        current_uses: currentUses,
+        flood_observed: floodObs,
+        flood_details: floodDetails,
+        ice_leave: iceLeave,
+        ice_leave_date: iceLeaveDate,
+        additional_info: additionalInfo,
+        // future expectations
+        duration_outlook: duration,
+        expected_ice_types: futureIce,
+        future_flood: futureFlood,
+        improvement,
+        advice,
+        // meta
+        language: lang,
+        submitted_at: new Date().toISOString(),
+      };
+
+      const res = await fetch(apiUrl + "/future-survey", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      if (!res.ok) throw new Error("HTTP " + res.status);
+
+      Alert.alert(t(Q.successTitle, lang), t(Q.successMsg, lang));
+      navigation.goBack();
+    } catch (e) {
+      console.warn("Survey submit error:", e);
+      Alert.alert(t(Q.errorTitle, lang), t(Q.errorMsg, lang));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  /* ── tab definitions ── */
+  const TABS = [
+    { key: "current", label: Q.tabCurrent },
+    { key: "future", label: Q.tabFuture },
+  ];
+
+  return (
+    <ScrollView style={s.root} contentContainerStyle={s.pad}>
+      <TabBar tabs={TABS} active={activeTab} onPress={setActiveTab} lang={lang} />
+
+      {/* ═══ CURRENT OBSERVATIONS TAB ═══ */}
+      {activeTab === "current" && (
+        <View>
+          {/* River condition */}
+          <QBlock label={Q.riverCondition} lang={lang}>
+            <RadioGroup
+              options={[
+                { value: "partly", label: Q.condPartly },
+                { value: "fully", label: Q.condFully },
+                { value: "noice", label: Q.condNoIce },
+              ]}
+              selected={riverCond}
+              onSelect={setRiverCond}
+              lang={lang}
+            />
+            <TextInput
+              style={s.input}
+              placeholder={t(Q.condFurtherInfo, lang)}
+              value={condInfo}
+              onChangeText={setCondInfo}
+              multiline
+            />
+          </QBlock>
+
+          {/* Ice types with photos */}
+          <QBlock label={Q.iceTypes} lang={lang}>
+            <IceGrid
+              selected={iceTypes}
+              onToggle={(k) => toggleList(iceTypes, setIceTypes, k)}
+              lang={lang}
+            />
+          </QBlock>
+
+          {/* Current uses */}
+          <QBlock label={Q.currentUses} lang={lang}>
+            <CheckGroup
+              options={[
+                { value: "fishing", label: Q.useFishing },
+                { value: "recreation", label: Q.useRecreation },
+                { value: "transport", label: Q.useTransport },
+                { value: "none", label: Q.useNone },
+              ]}
+              selected={currentUses}
+              onToggle={(v) => toggleList(currentUses, setCurrentUses, v)}
+              lang={lang}
+            />
+          </QBlock>
+
+          {/* Flooding observation */}
+          <QBlock label={Q.floodImpact} lang={lang}>
+            <RadioGroup
+              options={[
+                { value: "yes", label: Q.floodYes },
+                { value: "no", label: Q.floodNo },
+              ]}
+              selected={floodObs}
+              onSelect={setFloodObs}
+              lang={lang}
+            />
+            {floodObs === "yes" && (
+              <TextInput
+                style={s.input}
+                placeholder={t(Q.floodDetails, lang)}
+                value={floodDetails}
+                onChangeText={setFloodDetails}
+                multiline
+              />
+            )}
+          </QBlock>
+
+          {/* Ice leave date */}
+          <QBlock label={Q.iceLeaveDate} lang={lang}>
+            <RadioGroup
+              options={[{ value: "not_yet", label: Q.iceLeaveNotYet }]}
+              selected={iceLeave}
+              onSelect={setIceLeave}
+              lang={lang}
+            />
+            {iceLeave !== "not_yet" && (
+              <TextInput
+                style={s.input}
+                placeholder="YYYY-MM-DD"
+                value={iceLeaveDate}
+                onChangeText={(text) => {
+                  setIceLeave("date");
+                  setIceLeaveDate(text);
+                }}
+              />
+            )}
+          </QBlock>
+
+          {/* Additional info */}
+          <QBlock label={Q.additionalInfo} lang={lang}>
+            <TextInput
+              style={[s.input, s.inputTall]}
+              value={additionalInfo}
+              onChangeText={setAdditionalInfo}
+              multiline
+              textAlignVertical="top"
+            />
+          </QBlock>
+        </View>
+      )}
+
+      {/* ═══ FUTURE EXPECTATIONS TAB ═══ */}
+      {activeTab === "future" && (
+        <View>
+          {/* Duration outlook */}
+          <QBlock label={Q.durationOutlook} lang={lang}>
+            <RadioGroup
+              options={[
+                { value: "shorter", label: Q.durShorter },
+                { value: "same", label: Q.durSame },
+                { value: "longer", label: Q.durLonger },
+                { value: "unsure", label: Q.durUnsure },
+              ]}
+              selected={duration}
+              onSelect={setDuration}
+              lang={lang}
+            />
+          </QBlock>
+
+          {/* Expected ice types */}
+          <QBlock label={Q.expectedIceTypes} lang={lang}>
+            <IceGrid
+              selected={futureIce}
+              onToggle={(k) => toggleList(futureIce, setFutureIce, k)}
+              lang={lang}
+            />
+          </QBlock>
+
+          {/* Future flood expectations */}
+          <QBlock label={Q.futureFlood} lang={lang}>
+            <RadioGroup
+              options={[
+                { value: "more", label: Q.floodMore },
+                { value: "same", label: Q.floodSame },
+                { value: "less", label: Q.floodLess },
+                { value: "unsure", label: Q.floodUnsureF },
+              ]}
+              selected={futureFlood}
+              onSelect={setFutureFlood}
+              lang={lang}
+            />
+          </QBlock>
+
+          {/* Improvement */}
+          <QBlock label={Q.improvement} lang={lang}>
+            <TextInput
+              style={[s.input, s.inputTall]}
+              value={improvement}
+              onChangeText={setImprovement}
+              multiline
+              textAlignVertical="top"
+            />
+          </QBlock>
+
+          {/* Advice */}
+          <QBlock label={Q.advice} lang={lang}>
+            <TextInput
+              style={[s.input, s.inputTall]}
+              value={advice}
+              onChangeText={setAdvice}
+              multiline
+              textAlignVertical="top"
+            />
+          </QBlock>
+        </View>
+      )}
+
+      {/* ═══ SUBMIT ═══ */}
+      <TouchableOpacity
+        style={[s.submitBtn, submitting && s.submitBtnDisabled]}
+        onPress={handleSubmit}
+        disabled={submitting}
+        activeOpacity={0.8}
+      >
+        <Ionicons
+          name="send"
+          size={18}
+          color="#fff"
+          style={{ marginRight: 8 }}
+        />
+        <Text style={s.submitText}>
+          {t(submitting ? Q.submitting : Q.submit, lang)}
+        </Text>
+      </TouchableOpacity>
+    </ScrollView>
+  );
+}
+
+/* ── styles ───────────────────────────────────────────────── */
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: C.bg },
-  topBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingTop: topPad, paddingBottom: 12, paddingHorizontal: 16, backgroundColor: "#FAFAFC" },
-  back: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: "#EEF0F5" },
-  title: { fontSize: 18, fontWeight: "700", color: C.blue },
-  intro: { fontSize: 14, lineHeight: 21, color: C.body, marginBottom: 6 },
-  label: { fontSize: 14, fontWeight: "600", color: C.text, marginTop: 22, marginBottom: 10 },
-  input: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#fff", borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12 },
-  inputText: { flex: 1, fontSize: 15, color: C.text, outlineStyle: "none" },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  chip: { backgroundColor: "#fff", borderRadius: 12, paddingHorizontal: 16, paddingVertical: 12, borderWidth: 1.5, borderColor: C.line },
-  chipOn: { backgroundColor: C.blue, borderColor: C.blue },
-  chipText: { fontSize: 14, fontWeight: "600", color: C.text },
-  submit: { height: 52, borderRadius: 14, backgroundColor: C.blue, alignItems: "center", justifyContent: "center", marginTop: 28 },
-  submitText: { color: "#fff", fontSize: 16, fontWeight: "700" },
-  error: { color: "#c62828", marginTop: 16, textAlign: "center" },
-  okCircle: { width: 96, height: 96, borderRadius: 48, backgroundColor: C.green, alignItems: "center", justifyContent: "center" },
-  okTitle: { fontSize: 24, fontWeight: "800", color: C.text, marginTop: 24 },
-  okSub: { fontSize: 15, lineHeight: 22, color: C.muted, textAlign: "center", marginTop: 10 },
-  okBtn: { backgroundColor: C.blue, borderRadius: 14, paddingHorizontal: 32, height: 50, alignItems: "center", justifyContent: "center", marginTop: 30 },
-  okBtnText: { color: "#fff", fontSize: 16, fontWeight: "700" },
+  root: { flex: 1, backgroundColor: "#F5F7FA" },
+  pad: { padding: 16, paddingBottom: 40 },
+
+  /* tabs */
+  tabBar: {
+    flexDirection: "row",
+    backgroundColor: "#E8EDF2",
+    borderRadius: 10,
+    padding: 3,
+    marginBottom: 16,
+  },
+  tab: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: 8,
+    alignItems: "center",
+  },
+  tabActive: {
+    backgroundColor: "#FFFFFF",
+    elevation: 2,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.12,
+    shadowRadius: 2,
+  },
+  tabText: { fontSize: 13, fontWeight: "500", color: "#666" },
+  tabTextActive: { color: "#1A73E8", fontWeight: "600" },
+
+  /* question blocks */
+  qBlock: { marginBottom: 20 },
+  qLabel: {
+    fontSize: 15,
+    fontWeight: "600",
+    color: "#333",
+    marginBottom: 8,
+  },
+
+  /* radio */
+  radioGroup: { marginTop: 4 },
+  radioRow: { flexDirection: "row", alignItems: "center", paddingVertical: 6 },
+  radio: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 2,
+    borderColor: "#AAA",
+    justifyContent: "center",
+    alignItems: "center",
+    marginRight: 10,
+  },
+  radioSelected: { borderColor: "#1A73E8" },
+  radioDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: "#1A73E8",
+  },
+  radioLabel: { fontSize: 14, color: "#333", flex: 1 },
+
+  /* checkbox */
+  checkbox: {
+    width: 22,
+    height: 22,
+    borderRadius: 4,
+    borderWidth: 2,
+    borderColor: "#AAA",
+    justifyContent: "center",
+    alignItems: "center",
+    marginRight: 10,
+  },
+  checkboxChecked: { backgroundColor: "#1A73E8", borderColor: "#1A73E8" },
+
+  /* ice grid */
+  iceGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    marginTop: 4,
+    gap: 8,
+  },
+  iceCell: {
+    width: (W - 48) / 2,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: "#E0E0E0",
+    overflow: "hidden",
+    backgroundColor: "#FFF",
+  },
+  iceCellOn: { borderColor: "#1A73E8" },
+  iceImg: { width: "100%", height: 80 },
+  iceLabel: {
+    textAlign: "center",
+    paddingVertical: 6,
+    fontSize: 13,
+    color: "#333",
+  },
+  iceLabelOn: { color: "#1A73E8", fontWeight: "600" },
+
+  /* inputs */
+  input: {
+    borderWidth: 1,
+    borderColor: "#DDD",
+    borderRadius: 8,
+    padding: 10,
+    fontSize: 14,
+    backgroundColor: "#FFF",
+    marginTop: 8,
+  },
+  inputTall: { minHeight: 80 },
+
+  /* submit */
+  submitBtn: {
+    flexDirection: "row",
+    backgroundColor: "#1A73E8",
+    borderRadius: 10,
+    paddingVertical: 14,
+    justifyContent: "center",
+    alignItems: "center",
+    marginTop: 24,
+  },
+  submitBtnDisabled: { opacity: 0.6 },
+  submitText: { color: "#FFF", fontSize: 16, fontWeight: "600" },
 });
