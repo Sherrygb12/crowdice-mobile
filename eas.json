@@ -16,6 +16,12 @@
     }
   },
   "submit": {
-    "production": {}
+    "production": {
+      "ios": {
+        "appleId": "crowdiceoulu@gmail.com",
+        "ascAppId": "",
+        "appleTeamId": "42W3YEHQT9"
+      }
+    }
   }
 }

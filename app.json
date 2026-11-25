@@ -15,6 +15,24 @@
         "NSPhotoLibraryUsageDescription": "CrowdICE needs access to your photos so you can attach an existing picture to a river-ice observation.",
         "NSLocationWhenInUseUsageDescription": "CrowdICE uses your location to tag where a river-ice observation was made.",
         "ITSAppUsesNonExemptEncryption": false
+      },
+      "splash": {
+        "image": "./assets/splash-icon.png",
+        "resizeMode": "contain",
+        "backgroundColor": "#E6F4FE"
+      },
+      "entitlements": {
+        "aps-environment": "production"
+      },
+      "privacyManifests": {
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "CA92.1"
+            ]
+          }
+        ]
       }
     },
     "android": {
@@ -50,6 +68,11 @@
     },
     "plugins": [
       "expo-secure-store"
-    ]
+    ],
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#E6F4FE"
+    }
   }
 }

@@ -13,3 +13,13 @@ yarn-error.*
 *.bak
 *.backup.js
 patch*.js
+*.bak2
+*.bak5
+*.bakv2
+*.bakaudit
+*.bakpooya
+*.bakpooya4
+*.bakpkg
+*.fibak
+build-error.txt
+submit-log.txt
