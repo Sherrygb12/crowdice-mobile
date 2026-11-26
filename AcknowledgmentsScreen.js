@@ -38,6 +38,10 @@ export default function AcknowledgmentsScreen({ lang, onNavigate }) {
           <Text style={s.funder}>Interreg Aurora RE-HYDRO (#20358005)</Text>
           <View style={s.div} />
           <Text style={s.funder}>European Union - NextGenerationEU, CRYO-RI (grant 352758)</Text>
+          <View style={s.div} />
+          <Text style={s.funder}>NAFAS Project (Research Council of Finland)</Text>
+          <View style={s.div} />
+          <Text style={s.funder}>ARIPRO project (Maa- ja vesitekniikan tuki ry)</Text>
         </View>
       </ScrollView>
     </View>

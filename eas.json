@@ -19,7 +19,8 @@
     "production": {
       "ios": {
         "appleId": "crowdiceoulu@gmail.com",
-        "appleTeamId": "42W3YEHQT9"
+        "appleTeamId": "42W3YEHQT9",
+        "ascAppId": "6832899758"
       }
     }
   }
