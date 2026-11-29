@@ -269,7 +269,7 @@ export default function SubmitScreen({ apiUrl = "https://appapi.crowdice.fi", to
         const file = e.target.files[0];
         if (!file) return;
         const reader = new FileReader();
-        reader.onload = () => setPhoto(reader.result);
+        reader.onload = () => setPhotos([reader.result]);
         reader.readAsDataURL(file);
       };
       input.click();
@@ -321,7 +321,7 @@ export default function SubmitScreen({ apiUrl = "https://appapi.crowdice.fi", to
         history: { condition: histCondition, ice_types: histIceTypes, duration: histDuration, uses: histUses, flood_impact: histFlood },
         future: { duration: futDuration, ice_types: futIceTypes, flood_impact: futFlood, improve, improve_text: improveText },
       });
-      const body = { ice_type: iceType, notes, latitude: coords?.lat ?? null, longitude: coords?.lng ?? null, river_name: river, photo_data: photos[0] || null, extra_photos: photos.slice(1), survey_data, photo_date: photoDate || null };
+      const body = { ice_type: iceType, notes, latitude: coords?.lat ?? null, longitude: coords?.lng ?? null, location_description: manualLoc || null, river_name: river, photo_data: photos[0] || null, extra_photos: photos.slice(1), survey_data, photo_date: photoDate || null };
       const res = await fetch(apiUrl + "/observations", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) },
@@ -452,10 +452,6 @@ export default function SubmitScreen({ apiUrl = "https://appapi.crowdice.fi", to
                   </TouchableOpacity>
                 </View>
               )}
-            </View>
-            <View style={s.tip}>
-              <View style={s.tipHead}><Ionicons name="bulb-outline" size={18} color={C.amber} /><Text style={s.tipTitle}>{t("photo_tip")}</Text></View>
-              <Text style={s.tipBody}>{t("photo_tip_body")}</Text>
             </View>
           </>
         )}
@@ -668,10 +664,6 @@ const s = StyleSheet.create({
   linkText: { color: C.blue, fontWeight: "600", fontSize: 14 },
   preview: { width: "100%", height: 280, borderRadius: 14, backgroundColor: "#E5E7EB" },
   retake: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingTop: 14, paddingBottom: 4 },
-  tip: { marginTop: 16, backgroundColor: "#fff", borderRadius: 16, padding: 14, borderWidth: 1, borderColor: C.line },
-  tipHead: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 6 },
-  tipTitle: { fontSize: 14, fontWeight: "600", color: C.text },
-  tipBody: { fontSize: 14, lineHeight: 21, color: C.body },
   locBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, backgroundColor: "#fff", borderRadius: 14, height: 54, borderWidth: 1.5, borderColor: C.blue },
   locBtnText: { fontSize: 15, fontWeight: "700", color: C.blue },
   coordsBox: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "#D1FAE5", borderRadius: 12, padding: 12, marginTop: 12 },
