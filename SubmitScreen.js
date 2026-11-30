@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Image, Alert, Platform, TextInput, ActivityIndicator, Modal, Linking, Dimensions } from "react-native";
+import DateTimePicker from "@react-native-community/datetimepicker";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
@@ -185,6 +186,8 @@ export default function SubmitScreen({ apiUrl = "https://appapi.crowdice.fi", to
   const [photos, setPhotos] = useState([]);
   const [photoSource, setPhotoSource] = useState(null); // "camera" | "gallery"
   const [photoDate, setPhotoDate] = useState("");
+  const [photoDateObj, setPhotoDateObj] = useState(new Date());
+  const [showDatePicker, setShowDatePicker] = useState(false);
   const [coords, setCoords] = useState(null);
   const [locating, setLocating] = useState(false);
   const [manualLoc, setManualLoc] = useState("");
@@ -430,13 +433,70 @@ export default function SubmitScreen({ apiUrl = "https://appapi.crowdice.fi", to
                     <View style={s.dateRow}>
                       <Ionicons name="calendar-outline" size={18} color={C.muted} />
                       <Text style={s.dateLabel}>{lang === "fi" ? "Milloin kuva on otettu?" : "When was the photo taken?"}</Text>
-                      <TextInput
-                        value={photoDate}
-                        onChangeText={setPhotoDate}
-                        placeholder={lang === "fi" ? "esim. 15.11.2024" : "e.g. 15 Nov 2024"}
-                        placeholderTextColor="#9CA3AF"
+                      <TouchableOpacity
                         style={s.dateInput}
-                      />
+                        onPress={() => setShowDatePicker(true)}
+                        activeOpacity={0.7}
+                      >
+                        <Text style={{ fontSize: 14, color: photoDate ? C.text : "#9CA3AF" }}>
+                          {photoDate || (lang === "fi" ? "Valitse päivämäärä" : "Select date")}
+                        </Text>
+                        <Ionicons name="calendar" size={18} color={C.blue} />
+                      </TouchableOpacity>
+                      {showDatePicker && (
+                        Platform.OS === "ios" ? (
+                          <Modal transparent animationType="slide" onRequestClose={() => setShowDatePicker(false)}>
+                            <View style={s.datePickerBackdrop}>
+                              <View style={s.datePickerCard}>
+                                <View style={s.datePickerHeader}>
+                                  <Text style={{ fontSize: 16, fontWeight: "700", color: C.text }}>
+                                    {lang === "fi" ? "Valitse päivämäärä" : "Select date"}
+                                  </Text>
+                                  <TouchableOpacity onPress={() => setShowDatePicker(false)} hitSlop={12}>
+                                    <Text style={{ fontSize: 16, fontWeight: "700", color: C.blue }}>
+                                      {lang === "fi" ? "Valmis" : "Done"}
+                                    </Text>
+                                  </TouchableOpacity>
+                                </View>
+                                <DateTimePicker
+                                  value={photoDateObj}
+                                  mode="date"
+                                  display="spinner"
+                                  maximumDate={new Date()}
+                                  onChange={(event, selectedDate) => {
+                                    if (selectedDate) {
+                                      setPhotoDateObj(selectedDate);
+                                      const d = selectedDate;
+                                      const formatted = lang === "fi"
+                                        ? `${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}`
+                                        : `${d.getDate()} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getMonth()]} ${d.getFullYear()}`;
+                                      setPhotoDate(formatted);
+                                    }
+                                  }}
+                                />
+                              </View>
+                            </View>
+                          </Modal>
+                        ) : (
+                          <DateTimePicker
+                            value={photoDateObj}
+                            mode="date"
+                            display="default"
+                            maximumDate={new Date()}
+                            onChange={(event, selectedDate) => {
+                              setShowDatePicker(false);
+                              if (event.type === "set" && selectedDate) {
+                                setPhotoDateObj(selectedDate);
+                                const d = selectedDate;
+                                const formatted = lang === "fi"
+                                  ? `${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}`
+                                  : `${d.getDate()} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getMonth()]} ${d.getFullYear()}`;
+                                setPhotoDate(formatted);
+                              }
+                            }}
+                          />
+                        )
+                      )}
                     </View>
                   )}
                 </View>
@@ -699,7 +759,10 @@ const s = StyleSheet.create({
   addMore: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingTop: 14, paddingBottom: 4 },
   dateRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8, marginTop: 14, paddingTop: 14, borderTopWidth: 1, borderTopColor: C.line, paddingHorizontal: 4 },
   dateLabel: { fontSize: 13, fontWeight: "600", color: C.text },
-  dateInput: { flex: 1, minWidth: 140, fontSize: 14, color: C.text, backgroundColor: "#F3F4F6", borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, outlineStyle: "none" },
+  dateInput: { flex: 1, minWidth: 140, flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: "#F3F4F6", borderRadius: 10, paddingHorizontal: 12, paddingVertical: 12 },
+  datePickerBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end" },
+  datePickerCard: { backgroundColor: "#fff", borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 20, paddingBottom: 28 },
+  datePickerHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 },
   guideBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end" },
   guideCard: { backgroundColor: "#fff", borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 20, paddingBottom: 28 },
   guideHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 },
