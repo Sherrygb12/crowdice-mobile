@@ -196,9 +196,8 @@ const LOCAL_BLOGS = {
       "• Heikko jää — video (youtube.com)",
   },
 
-  /* ── id 103 — Kiiminkijoki (Appendix 3, p. 1) ─────────── */
-  103: {
-    _localOnly: true,
+  /* ── id 11 — Kiiminkijoki (Appendix 3, p. 1) ──────────── */
+  11: {
     title_en: "Kiiminkijoki",
     title_fi: "Kiiminkijoki",
     content_en:
