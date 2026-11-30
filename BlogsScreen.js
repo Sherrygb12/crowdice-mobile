@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet, ActivityIndicator, Image, TextInput } from "react-native";
+import { View, Text, TouchableOpacity, ScrollView, StyleSheet, ActivityIndicator, Image, TextInput, Linking } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { C, COVERS, shadow, topPad } from "./theme";
 import { useBlogs, normalizeBlog, paragraphs } from "./blogUtils";
+import { LOCAL_IMAGES } from "./blogContent";
 import BottomNav from "./BottomNav";
 
 function Cover({ b, index, height, children }) {
@@ -161,6 +162,43 @@ export function BlogDetail({ apiUrl, token, lang, blog, onNavigate }) {
                 </View>
               );
             }
+            const localImgMatch = p.match(/^\[LOCALIMG:(.*?)\|(.*)\]$/);
+            if (localImgMatch) {
+              const src = LOCAL_IMAGES[localImgMatch[1]];
+              if (src) {
+                return (
+                  <View key={i} style={s.imgWrap}>
+                    <Image source={src} style={s.inlineImg} resizeMode="cover" />
+                    {localImgMatch[2] ? <Text style={s.caption}>{localImgMatch[2]}</Text> : null}
+                  </View>
+                );
+              }
+            }
+            // Sources / References heading
+            if (/^(Sources|Lähteet|References):?$/i.test(p)) {
+              return <Text key={i} style={s.sourcesHead}>{p}</Text>;
+            }
+            // Source entry — starts with author surname or org name, contains a URL or DOI
+            const isSource = /https?:\/\/|doi\.org|ISBN|URN:NBN/i.test(p) && p.length > 80;
+            if (isSource) {
+              // Split text and URLs so URLs are tappable
+              const parts = p.split(/(https?:\/\/[^\s\]]+)/g);
+              return (
+                <Text key={i} style={s.source}>
+                  {parts.map((part, j) =>
+                    /^https?:\/\//.test(part) ? (
+                      <Text key={j} style={s.link} onPress={() => Linking.openURL(part)}>{part}</Text>
+                    ) : (
+                      <Text key={j}>{part}</Text>
+                    )
+                  )}
+                </Text>
+              );
+            }
+            // Bullet points
+            if (p.startsWith("•")) {
+              return <Text key={i} style={s.bullet}>{p}</Text>;
+            }
             const isHeading = p.length < 70 && !/[.!?:,;]$/.test(p);
             return isHeading ? <Text key={i} style={s.h2}>{p}</Text> : <Text key={i} style={s.p}>{p}</Text>;
           })}
@@ -206,4 +244,8 @@ const s = StyleSheet.create({
   imgWrap: { marginVertical: 10, borderRadius: 12, overflow: "hidden", backgroundColor: "#F3F4F6" },
   inlineImg: { width: "100%", height: 200, borderRadius: 12 },
   caption: { fontSize: 12, lineHeight: 18, color: C.muted, paddingHorizontal: 10, paddingVertical: 8, textAlign: "center", fontStyle: "italic" },
+  sourcesHead: { fontSize: 16, fontWeight: "700", color: C.text, marginTop: 22, marginBottom: 8, borderTopWidth: 1, borderTopColor: C.line, paddingTop: 14 },
+  source: { fontSize: 13, lineHeight: 20, color: C.body, marginBottom: 10, paddingLeft: 8, borderLeftWidth: 2, borderLeftColor: C.line },
+  link: { color: "#2563EB", textDecorationLine: "underline" },
+  bullet: { fontSize: 16, lineHeight: 26, color: C.body, marginBottom: 8, paddingLeft: 8 },
 });
