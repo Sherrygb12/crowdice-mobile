@@ -120,8 +120,8 @@ const LOCAL_BLOGS = {
   /* ── id 100 — River ice processes (Appendix 3, p. 2) ───── */
   100: {
     _localOnly: true,
-    title_en: "River ice processes",
-    title_fi: "Jokijääprosessit",
+    title_en: "River ice winter cycle",
+    title_fi: "Jokijään talvikierto",
     content_en:
       "River ice winter cycle\n\n" +
       "Early winter: freeze-up\n" +
@@ -194,6 +194,19 @@ const LOCAL_BLOGS = {
       "Rajavartiolaitos\n" +
       "• https://raja.fi/en/instructions-for-walking-on-ice\n" +
       "• Heikko jää — video (youtube.com)",
+  },
+
+  /* ── id 103 — CrowdICE project (Appendix 3, p. 1) ─────── */
+  103: {
+    _localOnly: true,
+    title_en: "CrowdICE project",
+    title_fi: "CrowdICE projekti",
+    content_en:
+      "Citizen science project to collect hydrological monitoring data regarding river ice and ice-related flooding. Through data collection extended knowledge of river ice history, current situation and future expectations is aimed to be achieved.\n\n" +
+      "Website, app and material have been developed in cooperation with information technology student at University of Oulu and multiple experts of the area. Feedback is much appreciated and will be used to further develop website, application and questions.",
+    content_fi:
+      "Kansalaistieteellinen hanke hydrologisen seurantatiedon keräämiseksi jokijäästä ja jäästä johtuvista tulvista. Tiedonkeruun avulla pyritään saavuttamaan laaja tietämys jokijään historiasta, nykytilanteesta ja tulevaisuuden odotuksista.\n\n" +
+      "Sivusto, sovellus ja materiaali on kehitetty yhteistyössä tietotekniikan opiskelijan ja useiden alueen asiantuntijoiden kanssa. Palautetta arvostetaan paljon, ja sitä käytetään sivuston, sovelluksen ja kysymysten kehittämiseen.",
   },
 
   /* ── id 11 — Kiiminkijoki (Appendix 3, p. 1) ──────────── */
