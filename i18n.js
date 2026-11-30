@@ -55,7 +55,7 @@ const STRINGS = {
   water_level: { en: "WATER LEVEL", fi: "VEDENPINTA" },
   recent_observations: { en: "Recent Observations", fi: "Viimeisimmät havainnot" },
   blogs: { en: "Blogs", fi: "Blogit" },
-  guidelines: { en: "Guidelines", fi: "Ohjeet" },
+  guidelines: { en: "Blogs and Guidelines", fi: "Blogit ja ohjeet" },
   guidelines_sub: { en: "Guides and reference material on river ice", fi: "Oppaita ja materiaalia jokijäästä" },
   no_observations_home: { en: "No observations yet. Be the first to submit one.", fi: "Ei havaintoja vielä. Ole ensimmäinen." },
 

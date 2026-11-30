@@ -11,12 +11,12 @@ import { useT } from "./i18n";
 /* ─── Questionnaire ice types (used inside the survey sections, NOT the main
        observation ice-type picker at the top of step 2) ─── */
 const Q_ICE_TYPES = [
-  { id: "skim_ice",    icon: "remove",      en: "Skim ice",    fi: "Jääkalvo",     en_desc: "A thin, typically transparent sheet of ice that forms near riverbanks",       fi_desc: "Ohut, tyypillisesti läpinäkyvä jääkalvo, joka muodostuu rantojen lähelle" },
-  { id: "border_ice",  icon: "git-branch",  en: "Border ice",  fi: "Rantajää",     en_desc: "Formed as cooling temperatures thermally thicken skim ice",        fi_desc: "Muodostuu jäähtymisen paksuuntaessa jääkalvoa" },
-  { id: "frazil_ice",  icon: "sparkles",    en: "Frazil ice",  fi: "Suppojää",     en_desc: "Small ice crystals formed in turbulent, supercooled water (below 0°C)",      fi_desc: "Pieniä jääkiteitä turbulentissa, alijäähtyneessä vedessä (alle 0°C)" },
+  { id: "skim_ice",    icon: "remove",      en: "Skim ice",    fi: "Riite",        en_desc: "A thin, typically transparent sheet of ice that forms near riverbanks",       fi_desc: "Ohut, tyypillisesti läpinäkyvä jääkalvo, joka muodostuu rantojen lähelle" },
+  { id: "border_ice",  icon: "git-branch",  en: "Border ice",  fi: "Reunajää",     en_desc: "Formed as cooling temperatures thermally thicken skim ice",        fi_desc: "Muodostuu jäähtymisen paksuuntaessa jääkalvoa" },
+  { id: "frazil_ice",  icon: "sparkles",    en: "Frazil ice",  fi: "Suppo/hyyde",  en_desc: "Small ice crystals formed in turbulent, supercooled water (below 0°C)",      fi_desc: "Pieniä jääkiteitä turbulentissa, alijäähtyneessä vedessä (alle 0°C)" },
   { id: "pancake_ice", icon: "ellipse",     en: "Pancake ice", fi: "Lautasjää",    en_desc: "Larger pans of ice formed as slush solidifies under persistent freezing",        fi_desc: "Suurempia jäälauttoja, jotka muodostuvat sohjosta jatkuvassa pakkasessa" },
-  { id: "other",       icon: "ellipsis-horizontal", en: "Something else", fi: "Jokin muu",   en_desc: "",                                          fi_desc: "" },
-  { id: "none",        icon: "help-circle", en: "I can't specify / None", fi: "En osaa sanoa / Ei mitään", en_desc: "",                   fi_desc: "" },
+  { id: "other",       icon: "ellipsis-horizontal", en: "Something else", fi: "Jotain muuta", en_desc: "",                                          fi_desc: "" },
+  { id: "none",        icon: "help-circle", en: "I can't specify / None", fi: "En osaa sanoa/ei mitään", en_desc: "",                   fi_desc: "" },
 ];
 
 // Real river-ice photos from the CrowdICE thesis (Appendix 3, photos: Knut Alfredsen, NTNU)
@@ -30,88 +30,70 @@ const ICE_IMG = {
 const SV = {
   en: {
     /* ── Section headers ── */
-    sec_current: "Current situation",
-    sec_current_sub: "About the river ice right now.",
-    sec_history: "River ice history",
-    sec_history_sub: "About past winters and ice conditions.",
-    sec_future: "Future expectations",
+    sec_experience: "Your experience with river ice",
+    sec_experience_sub: "Tell us about your interactions with river ice.",
+    sec_future: "Future River Ice Expectations",
     sec_future_sub: "How you see river ice changing.",
     research: "Research questions (optional)",
     research_sub: "Help the study. Answer any you like, or skip.",
 
-    /* ── Section 1: Current situation ── */
-    condition_q: "How would you describe the river now?",
-    partly: "Partially frozen", fully: "Entirely frozen", noice: "No ice",
-    ice_types_q: "What river ice types are present currently?",
-    leaves_q: "When do you expect the ice to leave this year?",
-    leaves_ph: "e.g. late April",
-    uses_q: "For what purposes do you use river ice nowadays?",
-    use_ski: "Skiing", use_snow: "Snowmobiling", use_fish: "Fishing", use_skate: "Skating", use_cycle: "Cycling", use_road: "Ice road", use_other: "Something else", use_none: "Nothing",
+    /* ── Section 1: Your experience with river ice ── */
+    exp_river_q: "Name of the river",
+    exp_river_ph: "e.g. Kiiminkijoki",
+    uses_q: "What kind of recreational or practical use do you make of river ice?",
+    use_ski: "Skiing", use_snow: "Snowmobiling", use_fish: "Fishing", use_skate: "Skating", use_cycle: "Cycling", use_road: "Use of an ice road", use_other: "Something else", use_none: "Nothing",
     flood_q: "How does river ice flooding affect your life?",
-    fl_adapt: "Adaptation measures", fl_struct: "Structural damage", fl_env: "Environmental damage", fl_none: "No effect", fl_other: "Something else",
-    advice_q: "What advice for younger generations regarding river ice?",
-    ad_caution: "A cautionary tale", ad_danger: "Hazardous ice conditions", ad_thick: "Checking ice thickness", ad_other: "Something else", ad_none: "Nothing",
+    fl_adapt: "Adaptation measures (flood barrier, plinth protection etc.)", fl_struct: "Structural damages (building, pier etc.)", fl_env: "Environmental damages (forest, farmland, yard etc.)", fl_none: "No effect", fl_other: "Something else",
+    advice_q: "What advice would you give to younger generations regarding river ice?",
+    ad_caution: "A cautionary tale (of what kind?)", ad_danger: "Definition of hazardous river ice conditions (how?)", ad_thick: "Check the thickness of the ice (when are conditions safe?)", ad_other: "Something else", ad_none: "Nothing",
+    other_ph: "Please specify…",
 
-    /* ── Section 2: History ── */
-    hist_condition_q: "How would you describe the ice in the uploaded photo?",
-    hist_ice_types_q: "What river ice types are on the uploaded photo?",
-    hist_duration_q: "How would you describe the duration of winter ice cover in history?",
-    dur_longer: "Longer than nowadays", dur_shorter: "Shorter than nowadays", dur_same: "Same as nowadays",
-    hist_uses_q: "For what purposes have you used the river ice in the past?",
-    hist_flood_q: "Has river ice flooding affected your life?",
-
-    /* ── Section 3: Future ── */
-    fut_duration_q: "How do you imagine the duration of winter ice cover in the future?",
-    fut_ice_types_q: "What types of river ice would you imagine in future?",
-    fut_flood_q: "How do you think ice jam flooding will affect your life in future?",
-    improve_q: "In what ways can the situation with river ice be improved?",
+    /* ── Section 2: Future ── */
+    fut_river_q: "Name of the river",
+    fut_river_ph: "e.g. Kiiminkijoki",
+    fut_duration_q: "How would you imagine the duration of the winter ice cover in the river will be in the future?",
+    dur_longer: "Longer", dur_shorter: "Shorter", dur_same: "The same as nowadays",
+    fut_ice_types_q: "What types of river ice would you imagine in the river in future?",
+    fut_flood_q: "How do you think river ice jam flooding will affect your life in future?",
+    improve_q: "In what ways do you think that the situation with river ice can be improved?",
     imp_none: "No need for action", imp_action: "Need for action", imp_dunno: "I don't know",
     imp_action_ph: "Describe what action is needed…",
   },
   fi: {
     /* ── Section headers ── */
-    sec_current: "Nykytilanne",
-    sec_current_sub: "Joen jäätilanne juuri nyt.",
-    sec_history: "Jokijään historia",
-    sec_history_sub: "Menneistä talvista ja jääolosuhteista.",
-    sec_future: "Tulevaisuuden odotukset",
+    sec_experience: "Kokemuksesi jokijäästä",
+    sec_experience_sub: "Kerro kokemuksistasi jokijään kanssa.",
+    sec_future: "Ennusteet tulevaisuuden jokijääolosuhteista",
     sec_future_sub: "Miten näet jokijään muuttuvan.",
     research: "Tutkimuskysymykset (valinnainen)",
     research_sub: "Auta tutkimusta. Vastaa haluamiisi tai ohita.",
 
-    /* ── Section 1: Current situation ── */
-    condition_q: "Miten kuvailisit jokea juuri nyt?",
-    partly: "Osittain jäässä", fully: "Kokonaan jäässä", noice: "Ei jäätä",
-    ice_types_q: "Mitä jäätyyppejä joessa on tällä hetkellä?",
-    leaves_q: "Milloin arvioit jäiden lähtevän tänä vuonna?",
-    leaves_ph: "esim. huhtikuun loppu",
-    uses_q: "Mihin käytät jokijäätä nykyisin?",
-    use_ski: "Hiihto", use_snow: "Moottorikelkkailu", use_fish: "Kalastus", use_skate: "Luistelu", use_cycle: "Pyöräily", use_road: "Jäätie", use_other: "Jokin muu", use_none: "En mihinkään",
-    flood_q: "Miten jääpatotulvat vaikuttavat elämääsi?",
-    fl_adapt: "Sopeutumistoimet", fl_struct: "Rakenteelliset vauriot", fl_env: "Ympäristövahingot", fl_none: "Ei vaikutusta", fl_other: "Jokin muu",
-    advice_q: "Mitä neuvoja antaisit nuoremmille sukupolville jokijäästä?",
-    ad_caution: "Varoittava tarina", ad_danger: "Vaarallisten jääolosuhteiden tunnistus", ad_thick: "Jään paksuuden tarkistus", ad_other: "Jokin muu", ad_none: "Ei mitään",
+    /* ── Section 1: Kokemuksesi jokijäästä ── */
+    exp_river_q: "Joen nimi",
+    exp_river_ph: "esim. Kiiminkijoki",
+    uses_q: "Millaiseen virkistys- tai hyötykäyttöön käytät jokijäätä?",
+    use_ski: "Hiihto", use_snow: "Moottorikelkkailu", use_fish: "Kalastus", use_skate: "Luistelu", use_cycle: "Pyöräily", use_road: "Jäätien käyttö", use_other: "Jotain muuta", use_none: "En mihinkään",
+    flood_q: "Miten jääpatotulviminen vaikuttaa elämääsi nykyään?",
+    fl_adapt: "Sopeutumistoimet (tulvapenkere, sokkelin suojaus jne.)", fl_struct: "Rakenteelliset vahingot (rakennus, laituri jne.)", fl_env: "Ympäristövahingot (metsä, viljelysmaa, piha jne.)", fl_none: "Ei vaikutusta", fl_other: "Jotain muuta",
+    advice_q: "Millaisia neuvoja antaisit nuoremmille sukupolville jokijäähän liittyen?",
+    ad_caution: "Varoittava tarina (millainen?)", ad_danger: "Määritelmä vaarallisista jokijääolosuhteista (miten?)", ad_thick: "Tarkista jään paksuus (milloin olosuhteet ovat turvalliset?)", ad_other: "Jotain muuta", ad_none: "En mitään",
+    other_ph: "Tarkenna…",
 
-    /* ── Section 2: History ── */
-    hist_condition_q: "Miten kuvailisit jäätä ladatussa kuvassa?",
-    hist_ice_types_q: "Mitä jäätyyppejä ladatussa kuvassa on?",
-    hist_duration_q: "Miten kuvailisit talvisen jääpeitteen kestoa joen historiassa?",
-    dur_longer: "Pidempi kuin nykyisin", dur_shorter: "Lyhyempi kuin nykyisin", dur_same: "Samanlainen kuin nykyisin",
-    hist_uses_q: "Mihin olet käyttänyt jokijäätä aiemmin?",
-    hist_flood_q: "Ovatko jääpatotulvat vaikuttaneet elämääsi?",
-
-    /* ── Section 3: Future ── */
-    fut_duration_q: "Miten kuvittelet talvisen jääpeitteen keston tulevaisuudessa?",
-    fut_ice_types_q: "Mitä jäätyyppejä kuvittelet joessa tulevaisuudessa?",
-    fut_flood_q: "Miten luulet jääpatotulvien vaikuttavan elämääsi tulevaisuudessa?",
-    improve_q: "Miten jokijäätilannetta voitaisiin parantaa?",
-    imp_none: "Ei tarvetta toimille", imp_action: "Tarvitaan toimia", imp_dunno: "En tiedä",
+    /* ── Section 2: Ennusteet tulevaisuuden jokijääolosuhteista ── */
+    fut_river_q: "Joen nimi",
+    fut_river_ph: "esim. Kiiminkijoki",
+    fut_duration_q: "Millaisena näet joen jääkannen keston (ajanjakso) tulevaisuudessa?",
+    dur_longer: "Pidempi", dur_shorter: "Lyhyempi", dur_same: "Sama kuin nykyään",
+    fut_ice_types_q: "Millaisia jäätyyppejä näet joessa olevan tulevaisuudessa?",
+    fut_flood_q: "Miten näet, että joen jääpatotulviminen vaikuttaa elämääsi tulevaisuudessa?",
+    improve_q: "Millaisilla tavoilla ajattelet, että jokijään tilannetta voidaan parantaa?",
+    imp_none: "Ei tarvetta toimille", imp_action: "Tarve toimille", imp_dunno: "En osaa sanoa",
     imp_action_ph: "Kuvaile tarvittavia toimia…",
   },
 };
 
-const ICE_TYPES = ["skim_ice", "border_ice", "frazil_ice", "pancake_ice", "unknown"];
-const ICE_ICON = { skim_ice: "remove", border_ice: "git-branch", frazil_ice: "sparkles", pancake_ice: "ellipse", unknown: "help-circle" };
+const ICE_TYPES = ["skim_ice", "border_ice", "frazil_ice", "pancake_ice", "cant_specify"];
+const ICE_ICON = { skim_ice: "remove", border_ice: "git-branch", frazil_ice: "sparkles", pancake_ice: "ellipse", cant_specify: "help-circle" };
 
 function Progress({ step, labels }) {
   const icons = ["camera", "location", "create-outline", "cloud-upload"];
@@ -198,28 +180,28 @@ export default function SubmitScreen({ apiUrl = "https://appapi.crowdice.fi", to
   const sv = SV[lang === "fi" ? "fi" : "en"];
 
   /* ── Collapsible section state ── */
-  const [openSec, setOpenSec] = useState({ current: true, history: false, future: false });
+  const [openSec, setOpenSec] = useState({ experience: true, future: false });
   const toggleSec = (key) => setOpenSec((prev) => ({ ...prev, [key]: !prev[key] }));
 
-  /* ── Section 1: Current situation ── */
-  const [condition, setCondition] = useState(null);
-  const [curIceTypes, setCurIceTypes] = useState([]);
-  const [iceLeaves, setIceLeaves] = useState("");
+  /* ── Section 1: Your experience with river ice ── */
+  const [expRiver, setExpRiver] = useState("");
   const [uses, setUses] = useState([]);
+  const [usesOtherText, setUsesOtherText] = useState("");
   const [floodImpact, setFloodImpact] = useState([]);
+  const [floodOtherText, setFloodOtherText] = useState("");
   const [advice, setAdvice] = useState([]);
+  const [adviceCautionText, setAdviceCautionText] = useState("");
+  const [adviceDangerText, setAdviceDangerText] = useState("");
+  const [adviceThickText, setAdviceThickText] = useState("");
+  const [adviceOtherText, setAdviceOtherText] = useState("");
 
-  /* ── Section 2: History ── */
-  const [histCondition, setHistCondition] = useState(null);
-  const [histIceTypes, setHistIceTypes] = useState([]);
-  const [histDuration, setHistDuration] = useState(null);
-  const [histUses, setHistUses] = useState([]);
-  const [histFlood, setHistFlood] = useState([]);
-
-  /* ── Section 3: Future ── */
+  /* ── Section 2: Future River Ice Expectations ── */
+  const [futRiver, setFutRiver] = useState("");
   const [futDuration, setFutDuration] = useState(null);
   const [futIceTypes, setFutIceTypes] = useState([]);
+  const [futIceOtherText, setFutIceOtherText] = useState("");
   const [futFlood, setFutFlood] = useState([]);
+  const [futFloodOtherText, setFutFloodOtherText] = useState("");
   const [improve, setImprove] = useState(null);
   const [improveText, setImproveText] = useState("");
 
@@ -320,9 +302,19 @@ export default function SubmitScreen({ apiUrl = "https://appapi.crowdice.fi", to
     setSending(true);
     try {
       const survey_data = JSON.stringify({
-        current: { condition, ice_types: curIceTypes, ice_leaves: iceLeaves, uses, flood_impact: floodImpact, advice },
-        history: { condition: histCondition, ice_types: histIceTypes, duration: histDuration, uses: histUses, flood_impact: histFlood },
-        future: { duration: futDuration, ice_types: futIceTypes, flood_impact: futFlood, improve, improve_text: improveText },
+        experience: {
+          river_name: expRiver,
+          uses, uses_other_text: usesOtherText,
+          flood_impact: floodImpact, flood_other_text: floodOtherText,
+          advice, advice_caution_text: adviceCautionText, advice_danger_text: adviceDangerText, advice_thick_text: adviceThickText, advice_other_text: adviceOtherText,
+        },
+        future: {
+          river_name: futRiver,
+          duration: futDuration,
+          ice_types: futIceTypes, ice_other_text: futIceOtherText,
+          flood_impact: futFlood, flood_other_text: futFloodOtherText,
+          improve, improve_text: improveText,
+        },
       });
       const body = { ice_type: iceType, notes, latitude: coords?.lat ?? null, longitude: coords?.lng ?? null, location_description: manualLoc || null, river_name: river, photo_data: photos[0] || null, extra_photos: photos.slice(1), survey_data, photo_date: photoDate || null };
       const res = await fetch(apiUrl + "/observations", {
@@ -379,8 +371,8 @@ export default function SubmitScreen({ apiUrl = "https://appapi.crowdice.fi", to
   /* ─── Shared option arrays ─── */
   const usesOpts = [["ski", sv.use_ski], ["snow", sv.use_snow], ["fish", sv.use_fish], ["skate", sv.use_skate], ["cycle", sv.use_cycle], ["road", sv.use_road], ["other", sv.use_other], ["none", sv.use_none]];
   const floodOpts = [["adapt", sv.fl_adapt], ["struct", sv.fl_struct], ["env", sv.fl_env], ["none", sv.fl_none], ["other", sv.fl_other]];
-  const condOpts = [["partly", sv.partly], ["fully", sv.fully], ["noice", sv.noice]];
   const durOpts = [["longer", sv.dur_longer], ["shorter", sv.dur_shorter], ["same", sv.dur_same]];
+  const adviceOpts = [["caution", sv.ad_caution], ["danger", sv.ad_danger], ["thick", sv.ad_thick], ["other", sv.ad_other], ["none", sv.ad_none]];
 
   if (step === 4) {
     return (
@@ -549,87 +541,115 @@ export default function SubmitScreen({ apiUrl = "https://appapi.crowdice.fi", to
               <Ionicons name="help-circle-outline" size={17} color={C.blue} />
               <Text style={s.helpLinkText}>{lang === "fi" ? "Etkö ole varma tyypistä? Katso opas" : "Not sure which type? See the guide"}</Text>
             </TouchableOpacity>
-            <Text style={s.label}>{t("ice_condition")}</Text>
+            <Text style={s.label}>{lang === "fi" ? "Jäätyyppi" : "Condition of ice"}</Text>
             <View style={s.iceGrid}>
               {ICE_TYPES.map((id) => (
                 <TouchableOpacity key={id} style={[s.iceChip, iceType === id && s.iceChipOn]} onPress={() => setIceType(id)} activeOpacity={0.85}>
                   <Ionicons name={ICE_ICON[id]} size={20} color={iceType === id ? "#fff" : C.blue} />
-                  <Text style={[s.iceChipText, iceType === id && { color: "#fff" }]}>{t(id)}</Text>
+                  <Text style={[s.iceChipText, iceType === id && { color: "#fff" }]}>
+                    {id === "cant_specify" ? (lang === "fi" ? "En osaa sanoa" : "Can't specify") : t(id)}
+                  </Text>
                 </TouchableOpacity>
               ))}
             </View>
+            {/* Show selected ice type image */}
+            {iceType && ICE_IMG[iceType] && (
+              <View style={[s.card, shadow, { marginTop: 14, padding: 10 }]}>
+                <Image source={ICE_IMG[iceType]} style={{ width: "100%", height: 180, borderRadius: 12 }} resizeMode="cover" />
+                <Text style={{ fontSize: 13, color: C.muted, textAlign: "center", marginTop: 8 }}>{t(iceType)}</Text>
+              </View>
+            )}
             <Text style={s.label}>{t("notes_optional")}</Text>
             <View style={[s.input, s.inputTall, shadow]}>
               <TextInput value={notes} onChangeText={setNotes} placeholder={t("notes_ph")} placeholderTextColor="#9CA3AF" multiline numberOfLines={4} style={[s.inputText, { height: 100, textAlignVertical: "top" }]} />
             </View>
 
             {/* ═══════════════════════════════════════════════════
-                RESEARCH QUESTIONNAIRE — 3 collapsible sections
+                RESEARCH QUESTIONNAIRE — 2 collapsible sections
                 ═══════════════════════════════════════════════════ */}
             <View style={{ height: 1, backgroundColor: C.line, marginTop: 26, marginBottom: 2 }} />
             <Text style={[s.label, { fontSize: 15 }]}>{sv.research}</Text>
             <Text style={{ fontSize: 13, color: C.muted, marginTop: 2, marginBottom: 14 }}>{sv.research_sub}</Text>
 
-            {/* ── SECTION 1: Current situation ── */}
-            <SectionHeader title={sv.sec_current} subtitle={sv.sec_current_sub} open={openSec.current} onToggle={() => toggleSec("current")} />
-            {openSec.current && (
+            {/* ── SECTION 1: Your experience with river ice ── */}
+            <SectionHeader title={sv.sec_experience} subtitle={sv.sec_experience_sub} open={openSec.experience} onToggle={() => toggleSec("experience")} />
+            {openSec.experience && (
               <View style={s.secBody}>
-                <Text style={s.label}>{sv.condition_q}</Text>
-                <SingleChips items={condOpts} selected={condition} onSelect={setCondition} />
-
-                <Text style={s.label}>{sv.ice_types_q}</Text>
-                <IceTypeCards selected={curIceTypes} onToggle={(v) => toggleIn(curIceTypes, setCurIceTypes, v)} />
-
-                <Text style={s.label}>{sv.leaves_q}</Text>
+                <Text style={s.label}>{sv.exp_river_q}</Text>
                 <View style={[s.input, shadow]}>
-                  <Ionicons name="calendar-outline" size={18} color={C.muted} />
-                  <TextInput value={iceLeaves} onChangeText={setIceLeaves} placeholder={sv.leaves_ph} placeholderTextColor="#9CA3AF" style={s.inputText} />
+                  <Ionicons name="water-outline" size={18} color={C.muted} />
+                  <TextInput value={expRiver} onChangeText={setExpRiver} placeholder={sv.exp_river_ph} placeholderTextColor="#9CA3AF" style={s.inputText} />
                 </View>
 
                 <Text style={s.label}>{sv.uses_q}</Text>
                 <MultiChips items={usesOpts} selected={uses} onToggle={(v) => toggleIn(uses, setUses, v)} />
+                {uses.includes("other") && (
+                  <View style={[s.input, shadow, { marginTop: 10 }]}>
+                    <TextInput value={usesOtherText} onChangeText={setUsesOtherText} placeholder={sv.other_ph} placeholderTextColor="#9CA3AF" style={s.inputText} />
+                  </View>
+                )}
 
                 <Text style={s.label}>{sv.flood_q}</Text>
                 <MultiChips items={floodOpts} selected={floodImpact} onToggle={(v) => toggleIn(floodImpact, setFloodImpact, v)} />
+                {floodImpact.includes("other") && (
+                  <View style={[s.input, shadow, { marginTop: 10 }]}>
+                    <TextInput value={floodOtherText} onChangeText={setFloodOtherText} placeholder={sv.other_ph} placeholderTextColor="#9CA3AF" style={s.inputText} />
+                  </View>
+                )}
 
                 <Text style={s.label}>{sv.advice_q}</Text>
-                <MultiChips items={[["caution", sv.ad_caution], ["danger", sv.ad_danger], ["thick", sv.ad_thick], ["other", sv.ad_other], ["none", sv.ad_none]]} selected={advice} onToggle={(v) => toggleIn(advice, setAdvice, v)} />
+                <MultiChips items={adviceOpts} selected={advice} onToggle={(v) => toggleIn(advice, setAdvice, v)} />
+                {advice.includes("caution") && (
+                  <View style={[s.input, shadow, { marginTop: 10 }]}>
+                    <TextInput value={adviceCautionText} onChangeText={setAdviceCautionText} placeholder={sv.other_ph} placeholderTextColor="#9CA3AF" style={s.inputText} />
+                  </View>
+                )}
+                {advice.includes("danger") && (
+                  <View style={[s.input, shadow, { marginTop: 10 }]}>
+                    <TextInput value={adviceDangerText} onChangeText={setAdviceDangerText} placeholder={sv.other_ph} placeholderTextColor="#9CA3AF" style={s.inputText} />
+                  </View>
+                )}
+                {advice.includes("thick") && (
+                  <View style={[s.input, shadow, { marginTop: 10 }]}>
+                    <TextInput value={adviceThickText} onChangeText={setAdviceThickText} placeholder={sv.other_ph} placeholderTextColor="#9CA3AF" style={s.inputText} />
+                  </View>
+                )}
+                {advice.includes("other") && (
+                  <View style={[s.input, shadow, { marginTop: 10 }]}>
+                    <TextInput value={adviceOtherText} onChangeText={setAdviceOtherText} placeholder={sv.other_ph} placeholderTextColor="#9CA3AF" style={s.inputText} />
+                  </View>
+                )}
               </View>
             )}
 
-            {/* ── SECTION 2: River ice history ── */}
-            <SectionHeader title={sv.sec_history} subtitle={sv.sec_history_sub} open={openSec.history} onToggle={() => toggleSec("history")} />
-            {openSec.history && (
-              <View style={s.secBody}>
-                <Text style={s.label}>{sv.hist_condition_q}</Text>
-                <SingleChips items={condOpts} selected={histCondition} onSelect={setHistCondition} />
-
-                <Text style={s.label}>{sv.hist_ice_types_q}</Text>
-                <IceTypeCards selected={histIceTypes} onToggle={(v) => toggleIn(histIceTypes, setHistIceTypes, v)} />
-
-                <Text style={s.label}>{sv.hist_duration_q}</Text>
-                <SingleChips items={durOpts} selected={histDuration} onSelect={setHistDuration} />
-
-                <Text style={s.label}>{sv.hist_uses_q}</Text>
-                <MultiChips items={usesOpts} selected={histUses} onToggle={(v) => toggleIn(histUses, setHistUses, v)} />
-
-                <Text style={s.label}>{sv.hist_flood_q}</Text>
-                <MultiChips items={floodOpts} selected={histFlood} onToggle={(v) => toggleIn(histFlood, setHistFlood, v)} />
-              </View>
-            )}
-
-            {/* ── SECTION 3: Future expectations ── */}
+            {/* ── SECTION 2: Future River Ice Expectations ── */}
             <SectionHeader title={sv.sec_future} subtitle={sv.sec_future_sub} open={openSec.future} onToggle={() => toggleSec("future")} />
             {openSec.future && (
               <View style={s.secBody}>
+                <Text style={s.label}>{sv.fut_river_q}</Text>
+                <View style={[s.input, shadow]}>
+                  <Ionicons name="water-outline" size={18} color={C.muted} />
+                  <TextInput value={futRiver} onChangeText={setFutRiver} placeholder={sv.fut_river_ph} placeholderTextColor="#9CA3AF" style={s.inputText} />
+                </View>
+
                 <Text style={s.label}>{sv.fut_duration_q}</Text>
                 <SingleChips items={durOpts} selected={futDuration} onSelect={setFutDuration} />
 
                 <Text style={s.label}>{sv.fut_ice_types_q}</Text>
                 <IceTypeCards selected={futIceTypes} onToggle={(v) => toggleIn(futIceTypes, setFutIceTypes, v)} />
+                {futIceTypes.includes("other") && (
+                  <View style={[s.input, shadow, { marginTop: 10 }]}>
+                    <TextInput value={futIceOtherText} onChangeText={setFutIceOtherText} placeholder={sv.other_ph} placeholderTextColor="#9CA3AF" style={s.inputText} />
+                  </View>
+                )}
 
                 <Text style={s.label}>{sv.fut_flood_q}</Text>
                 <MultiChips items={floodOpts} selected={futFlood} onToggle={(v) => toggleIn(futFlood, setFutFlood, v)} />
+                {futFlood.includes("other") && (
+                  <View style={[s.input, shadow, { marginTop: 10 }]}>
+                    <TextInput value={futFloodOtherText} onChangeText={setFutFloodOtherText} placeholder={sv.other_ph} placeholderTextColor="#9CA3AF" style={s.inputText} />
+                  </View>
+                )}
 
                 <Text style={s.label}>{sv.improve_q}</Text>
                 <SingleChips items={[["none", sv.imp_none], ["action", sv.imp_action], ["dunno", sv.imp_dunno]]} selected={improve} onSelect={setImprove} />
@@ -652,7 +672,7 @@ export default function SubmitScreen({ apiUrl = "https://appapi.crowdice.fi", to
                   {photos.map((uri, i) => <Image key={i} source={{ uri }} style={[s.reviewImg, photos.length > 1 && { width: 200, marginRight: 10 }]} resizeMode="cover" />)}
                 </ScrollView>
               )}
-              <ReviewRow icon="layers" label={t("ice_condition")} value={iceType ? t(iceType) : "-"} />
+              <ReviewRow icon="layers" label={lang === "fi" ? "Jäätyyppi" : "Condition of ice"} value={iceType ? (iceType === "cant_specify" ? (lang === "fi" ? "En osaa sanoa" : "Can't specify") : t(iceType)) : "-"} />
               <ReviewRow icon="water-outline" label={t("river_name")} value={river || "-"} />
               <ReviewRow icon="location-outline" label={t("step_location")} value={coords ? `${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)}` : (manualLoc || "-")} />
               {notes ? <ReviewRow icon="document-text-outline" label={t("message")} value={notes} /> : null}

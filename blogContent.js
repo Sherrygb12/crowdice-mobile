@@ -31,8 +31,8 @@ export const LOCAL_IMAGES = {
 const LOCAL_BLOGS = {
   /* ── id 4 — Ice types (matches Appendix 3, pp. 2–4) ───── */
   4: {
-    title_en: "Ice types",
-    title_fi: "Jäätyypit",
+    title_en: "River Ice types",
+    title_fi: "Jokijäätyypit",
     content_en:
       "Skim ice\n" +
       "A thin sheet of ice which is typically transparent and forms near riverbanks.\n\n" +
@@ -120,8 +120,8 @@ const LOCAL_BLOGS = {
   /* ── id 100 — River ice processes (Appendix 3, p. 2) ───── */
   100: {
     _localOnly: true,
-    title_en: "River ice winter cycle",
-    title_fi: "Jokijään talvikierto",
+    title_en: "River ice processes",
+    title_fi: "Jokijääprosessit",
     content_en:
       "River ice winter cycle\n\n" +
       "Early winter: freeze-up\n" +
