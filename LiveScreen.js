@@ -7,7 +7,7 @@ import BottomNav from "./BottomNav";
 import { useT } from "./i18n";
 
 const API = "https://appapi.crowdice.fi";
-// Kiiminkijoki weather-station location
+// Oulu-area weather-station location
 const LAT = 65.06, LON = 25.48;
 
 const DAYS_FI = { Mon: "Ma", Tue: "Ti", Wed: "Ke", Thu: "To", Fri: "Pe", Sat: "La", Sun: "Su" };

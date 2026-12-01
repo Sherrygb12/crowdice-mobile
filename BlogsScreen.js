@@ -195,8 +195,22 @@ export function BlogDetail({ apiUrl, token, lang, blog, onNavigate }) {
                 </Text>
               );
             }
-            // Bullet points
+            // Bullet points — with clickable URLs
             if (p.startsWith("•")) {
+              if (/https?:\/\//.test(p)) {
+                const parts = p.split(/(https?:\/\/[^\s\]]+)/g);
+                return (
+                  <Text key={i} style={s.bullet}>
+                    {parts.map((part, j) =>
+                      /^https?:\/\//.test(part) ? (
+                        <Text key={j} style={s.link} onPress={() => Linking.openURL(part)}>{part}</Text>
+                      ) : (
+                        <Text key={j}>{part}</Text>
+                      )
+                    )}
+                  </Text>
+                );
+              }
               return <Text key={i} style={s.bullet}>{p}</Text>;
             }
             const isHeading = p.length < 70 && !/[.!?:,;]$/.test(p);
