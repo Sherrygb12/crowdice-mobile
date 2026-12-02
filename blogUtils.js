@@ -77,8 +77,13 @@ export function useBlogs(apiUrl, token, lang) {
       const data = await res.json();
       const apiBlogs = Array.isArray(data) ? data : data.blogs || [];
 
-      // Enrich API blogs with local content
-      const enriched = apiBlogs.map((b) => normalizeBlog(enrich(b, l), l));
+      // IDs to hide (removed from the app but may still exist on the backend)
+      const HIDDEN_IDS = new Set([11]); // 11 = Kiiminkijoki
+
+      // Enrich API blogs with local content, filtering out hidden entries
+      const enriched = apiBlogs
+        .filter((b) => !HIDDEN_IDS.has(b.id))
+        .map((b) => normalizeBlog(enrich(b, l), l));
 
       // Collect IDs already present from the API
       const apiIds = new Set(enriched.map((b) => b.id));
